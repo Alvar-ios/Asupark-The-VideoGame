@@ -121,6 +121,13 @@ function trackTools(tr) {
   let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9; for (let i = 0; i < N; i += 4) { minX = Math.min(minX, tr.X[i]); maxX = Math.max(maxX, tr.X[i]); minZ = Math.min(minZ, tr.Z[i]); maxZ = Math.max(maxZ, tr.Z[i]); }
   return { N, roadDist: (x, z, r) => nearest(x, z, r)[0], nearest, side: (i, s, l) => [tr.X[i] - tr.TZ[i] * l * s, tr.Z[i] + tr.TX[i] * l * s], yawAt: (i) => Math.atan2(tr.TX[i], tr.TZ[i]), cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2 };
 }
+function openSpots(tr, T, n, minD, sep) {
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < tr.N; i += 4) { x0 = Math.min(x0, tr.X[i]); x1 = Math.max(x1, tr.X[i]); z0 = Math.min(z0, tr.Z[i]); z1 = Math.max(z1, tr.Z[i]); }
+  const c = []; for (let x = x0; x <= x1; x += 5) for (let z = z0; z <= z1; z += 5) { const d = T.roadDist(x, z, 90); if (d >= minD) c.push([x, z, d]); }
+  c.sort((a, b) => b[2] - a[2]); const out = [];
+  for (const p of c) { if (out.length >= n) break; if (out.every((o) => Math.hypot(o[0] - p[0], o[1] - p[1]) > sep)) out.push(p); }
+  return out;
+}
 // terreno: junto a la pista, a su altura; lejos, el relieve pedido (target). Devuelve hAt(x, z) y la malla
 function terrain(tr, T, q, target, colorAt, map, HALF = 820, emissive = 0x000000) {
   const L = WALL, mobile = q.density < 1, step = mobile ? 14 : 8, n = Math.ceil((2 * HALF) / step) + 1, x0 = T.cx - HALF, z0 = T.cz - HALF, id = (a, b) => b * n + a;
@@ -191,7 +198,7 @@ export function lumenDecor(tr, th, scene, q, anim) {
   const glow = (x, y, z, size, hex, k) => glows.push([x, y, z, size, hex, k]);
   // costa: el mar al norte del paseo; promontorio del faro al este; el pueblo sube hacia el sur
   const shoreZ = (x) => -17 + 3 * Math.sin(x / 45) - Math.max(0, x - 140) * 0.9 + Math.max(0, -200 - x) * 0.6;
-  const LH = [178, -52];
+  const LH = [178, -52], open = openSpots(tr, T, 2, 16, 32), WP = open[0] || [-25, 172], KP = open[1] || [WP[0] + 40, WP[1]];
   const target = (x, z) => {
     const prom = 13 * (1 - sstep(10, 46, Math.hypot(x - LH[0], z - LH[1])));
     const s = z - shoreZ(x);
@@ -200,7 +207,7 @@ export function lumenDecor(tr, th, scene, q, anim) {
   };
   const cGrass = new THREE.Color(0x5f7d3b), cGrass2 = new THREE.Color(0x46642c), cSand = new THREE.Color(0xd9c49a), cRock = new THREE.Color(0x8b8378), cWet = new THREE.Color(0x6f6550);
   const cPave = new THREE.Color(0xd8c8ae);
-  const { hAt, mesh } = terrain(tr, T, q, target, (c, x, z, y, sl) => { c.copy(cGrass).lerp(cGrass2, sstep(0.35, 0.7, fbm(x / 30, z / 30))).lerp(cRock, sstep(0.7, 1.4, sl)); if (y < 1.4) c.lerp(y < SEA ? cWet : cSand, 0.9); c.multiplyScalar(0.9 + 0.3 * fbm(x / 13 + 4, z / 13)); if (Math.hypot(x + 25, z - 172) < 26 || Math.hypot(x - 18, z - 178) < 12) c.copy(cPave); }, grassTex('#9a9a94', ['#8a8a82', '#aaaaa2', '#7e7e76']), 820, 0x1c1a20);
+  const { hAt, mesh } = terrain(tr, T, q, target, (c, x, z, y, sl) => { c.copy(cGrass).lerp(cGrass2, sstep(0.35, 0.7, fbm(x / 30, z / 30))).lerp(cRock, sstep(0.7, 1.4, sl)); if (y < 1.4) c.lerp(y < SEA ? cWet : cSand, 0.9); c.multiplyScalar(0.9 + 0.3 * fbm(x / 13 + 4, z / 13)); if (Math.hypot(x - WP[0], z - WP[1]) < 24 || Math.hypot(x - KP[0], z - KP[1]) < 12) c.copy(cPave); }, grassTex('#9a9a94', ['#8a8a82', '#aaaaa2', '#7e7e76']), 820, 0x1c1a20);
   G.add(mesh);
   waterPlane(G, T.cx, T.cz - 500, SEA, 2600, 0x3a8f9a, 0x173a63, hAt, 0xffa868, 60);
 
@@ -252,7 +259,7 @@ export function lumenDecor(tr, th, scene, q, anim) {
     for (let k = 0; k < 4000 && made < want; k++) {
       const near = k % 4 !== 3, j0 = Math.floor(hash(k, 1) * N), sd = hash(k, 2) < 0.5 ? -1 : 1, [px, pz] = T.side(j0, sd, L + 9 + hash(k, 3) * 26);
       const x = near ? px : T.cx - 300 + hash(k, 9) * 600, z = near ? pz : 120 + hash(k, 10) * 380, y = hAt(x, z); if (y < 1.4) continue;
-      const d = T.roadDist(x, z, 40); if (d < L + 6) continue; if (Math.hypot(x + 15, z - 172) < 52 || Math.hypot(x - LH[0], z - LH[1]) < 22) continue;
+      const d = T.roadDist(x, z, 40); if (d < L + 6) continue; if (Math.hypot(x - WP[0], z - WP[1]) < 30 || Math.hypot(x - KP[0], z - KP[1]) < 16 || Math.hypot(x - LH[0], z - LH[1]) < 22) continue;
       if (taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 10)) continue; taken.push([x, z]);
       const [, j] = T.nearest(x, z, 60); const yaw = j >= 0 ? T.yawAt(j) : Math.round(hash(k, 4) * 4) * Math.PI / 2;
       const w = 6 + hash(k, 5) * 5, dd = 6 + hash(k, 6) * 4, h = 5 + Math.floor(hash(k, 7) * 3) * 3, base = y - 1;
@@ -264,7 +271,7 @@ export function lumenDecor(tr, th, scene, q, anim) {
 
   // ---- noria (gira) y tiovivo (gira y sus caballitos suben y bajan) en el interior del ocho ----
   {
-    const WX = -25, WZ = 172, wy = hAt(WX, WZ), R = mobile ? 15 : 17, hub = wy + R + 3.5;
+    const WX = WP[0], WZ = WP[1], wy = hAt(WX, WZ), R = Math.min(mobile ? 15 : 17, WP[2] - 5), hub = wy + R + 3.5;
     const legs = []; for (const s of [-1, 1]) for (const f of [-1, 1]) legs.push(paint(place(cyl(0.3, 0.42, Math.hypot(R + 3.5, 7), 6), WX + s * 1.6, wy + (R + 3.5) / 2, WZ + f * 3.5, 0, 1, 1, 1, f * Math.atan2(7, R + 3.5) * 0.5), 0xe8e4dc, 0.2));
     bins.plain.push(merge(legs));
     const wheel = new THREE.Group(); wheel.position.set(WX, hub, WZ); G.add(wheel);
@@ -279,7 +286,7 @@ export function lumenDecor(tr, th, scene, q, anim) {
     glow(WX, hub, WZ, 10, 0xffd98a, 0.5);
     let a = 0; anim.push((dt) => { a += dt * 0.12; wheel.rotation.x = a; for (const c of cars) c.rotation.x = -a; });
     // tiovivo
-    const KX = 18, KZ = 178, ky = hAt(KX, KZ), car = new THREE.Group(); car.position.set(KX, ky, KZ); G.add(car);
+    const KX = KP[0], KZ = KP[1], ky = hAt(KX, KZ), car = new THREE.Group(); car.position.set(KX, ky, KZ); G.add(car);
     const base = merge([paint(cyl(6.2, 6.4, 0.7, 24).translate(0, 0.35, 0), 0xf3e2c0, 0.3), paint(cyl(0.5, 0.5, 5.2, 10).translate(0, 3, 0), 0xffd34d, 0.1)]);
     car.add(new THREE.Mesh(base, new THREE.MeshLambertMaterial({ vertexColors: true })));
     car.add(new THREE.Mesh(stripes(new THREE.ConeGeometry(7.2, 2.6, 24, 1, true).translate(0, 6.7, 0), [0xe84a5f, 0xfff3e0]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
@@ -348,7 +355,7 @@ export function popDecor(tr, th, scene, q, anim) {
   const L = WALL, mobile = q.density < 1, shadow = !!q.shadows, G = new THREE.Group(); scene.add(G);
   const T = trackTools(tr), N = tr.N;
   const bins = { plain: [], stone: [], plaster: [], facade: [], roof: [], lit: [] }, glows = [];
-  const POND = [92, 188, 24];
+  const op = openSpots(tr, T, 1, 20, 0)[0] || [92, 188, 30], POND = [op[0], op[1], Math.min(26, op[2] - 6)];
   const target = (x, z) => {
     const pd = Math.hypot(x - POND[0], z - POND[1]); if (pd < POND[2] + 8) return -3.5 * (1 - sstep(POND[2] - 6, POND[2] + 8, pd)) + 1 * sstep(POND[2] - 6, POND[2] + 8, pd);
     const d = Math.hypot(x - T.cx, z - T.cz);

@@ -192,10 +192,10 @@ export const THEMES = {
   },
   // circuitos de fantasía con decorado propio y animado (fantasy.js)
   lumen: {
-    id: 'lumen', fiction: true, name: 'Bahía Lumen', sub: 'Paseo marítimo al anochecer: un ocho con puente, noria, faro y fuegos artificiales sobre el mar', seed: 'lumen-1', privateClub: true, ownTerrain: true, ownEdge: true, dusk: true, exposure: 1.1,
+    id: 'lumen', fiction: true, name: 'Bahía Lumen', sub: 'Paseo marítimo al anochecer: sube al pueblo entre eses y horquillas, cruza un puente y baja al mar entre noria, faro y fuegos artificiales', seed: 'lumen-1', privateClub: true, ownTerrain: true, ownEdge: true, dusk: true, exposure: 1.1,
     style: {
-      fixedNodes: LUMEN.nodes, startNear: LUMEN.start, scale: 1, half: 6, wall: 9.5, minR: 10, sep: 24, cross: LUMEN.cross, bridgeH: 7, bridgePlat: 18, bridgeRamp: 60,
-      chicanes: 0, ramps: 0, pads: 0, rollers: 0, hill: 0, zones: [], hillPts: LUMEN.hills, hillSmooth: 8, noAir: true,
+      fixedNodes: LUMEN.nodes, startNear: LUMEN.start, scale: 1, half: 6, wall: 9.5, minR: 10, sep: 24, cross: LUMEN.cross, bridgeH: 7.5, bridgePlat: 16, bridgeRamp: 55,
+      chicanes: 0, ramps: 0, pads: 0, rollers: 0, hill: 0, zones: [], hillPts: LUMEN.hills, hillSmooth: 4, noAir: true,
     },
     skyTop: 0x2b3f7a, skyHor: 0xff9a6a, fog: 0xc98a78, fogNear: 160, fogFar: 1600,
     ground: 0x5f7d3b, grass: 0xc9bfae, dirt: 0xc9bfae, road: 0x74767e, kerb1: 0xd43a30, kerb2: 0xf4f4f4,
@@ -203,10 +203,10 @@ export const THEMES = {
     hemiSky: 0x9aa8e0, hemiGround: 0x8a6a58, hemiI: 1.7, sunI: 3.0, deco: 'madrid', treeCount: 1, treeCol: 0x3f7a35, night: false, temp: 21, humidity: 0.6, wind: [2, 0.6], gripMul: 1, offroad: 0.75, offroadGrip: 0.82,
   },
   pop: {
-    id: 'pop', fiction: true, name: 'Valle Pop', sub: 'Colinas de colores: muros de bloques de juguete, globos aerostáticos, molinos y una grada que no para de saltar', seed: 'pop-1', privateClub: true, ownTerrain: true, ownEdge: true, runoffCol: 0xe9d59c,
+    id: 'pop', fiction: true, name: 'Valle Pop', sub: 'Colinas de colores: curvas encadenadas, subidas y bajadas sin parar, globos aerostáticos, molinos y una grada que no para de saltar', seed: 'pop-1', privateClub: true, ownTerrain: true, ownEdge: true, runoffCol: 0xe9d59c,
     style: {
       fixedNodes: POP.nodes, startNear: POP.start, scale: 1, half: 6.5, wall: 10, minR: 10, sep: 24, runoff: { gravel: 3.4, open: [] },
-      chicanes: 0, ramps: 0, pads: 0, rollers: 0, hill: 0, zones: [], hillPts: POP.hills, hillSmooth: 10, noAir: true,
+      chicanes: 0, ramps: 0, pads: 0, rollers: 0, hill: 0, zones: [], hillPts: POP.hills, hillSmooth: 4, noAir: true,
     },
     skyTop: 0x3d8fe8, skyHor: 0xcdeeff, fog: 0xd2ebf8, fogNear: 320, fogFar: 2300,
     ground: 0x63b13d, grass: 0x63b13d, dirt: 0xe9d59c, road: 0x8b8c92, kerb1: 0xe94b4b, kerb2: 0xffffff,

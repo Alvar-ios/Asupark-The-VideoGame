@@ -4,6 +4,11 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.136
+- Bahía Lumen, trazado nuevo (1,59 km): unas 20 curvas, entre rápidas largas, eses y horquillas. Sube del paseo marítimo al pueblo (17 m de desnivel), cruza el puente y baja otra vez al mar con cambios de rasante. Mismo decorado.
+- Valle Pop, trazado nuevo (1,90 km): unas 25 curvas encadenadas, horquillas cerradas y subidas y bajadas sin parar (hasta 16 m). Mismo decorado.
+- La noria, el tiovivo y el estanque buscan solos el hueco libre dentro del trazado.
+
 ## 0.0.135
 - Circuito nuevo: Bahía Lumen (1,16 km), paseo marítimo al anochecer. Es un ocho con puente, sube al pueblo por la colina y tiene farolas, guirnaldas de bombillas que parpadean, palmeras, una noria y un tiovivo que giran, un faro con el haz barriendo la bahía, barcas que se mecen y fuegos artificiales sobre el mar.
 - Circuito nuevo: Valle Pop (1,43 km), colinas de dibujos animados. Tiene muros de bloques de colores, arena junto a la pista, globos aerostáticos que flotan, molinos y molinillos que giran, una grada con público que salta, banderines, flores, un estanque y casitas de colores.
