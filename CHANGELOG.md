@@ -4,6 +4,13 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.154
+- Los diez circuitos de prueba cambian por completo de aspecto: luz, cielo, clima, colores del entorno, color y textura del asfalto, pianos y barreras.
+- Puerto Viejo: noche de neón, asfalto mojado que refleja y grúas con balizas. Mesa Roja: tormenta de polvo al atardecer, cielo rojo y asfalto rojo. Olas Doradas: hora azul con cielo rosa y violeta, pista de hormigón claro y farolas en la playa. Cañón Azul: invierno, todo nevado, nieve cayendo y asfalto helado.
+- Huerta Clara: otoño, árboles naranjas y rojos, hojas cayendo y campos dorados. Molino Verde: tormenta con lluvia, relámpagos y asfalto mojado. Bosque Negro: noche de luna con niebla, luciérnagas y farolillos. Faro: noche ártica con aurora boreal, nieve y asfalto helado. Cala: primavera de cerezos, pétalos cayendo y asfalto rojo teja. Isla: volcán en erupción con lava y humo, arena negra y asfalto negro.
+- Relieve en los diez: el trazado sigue un terreno ondulado, con 15 a 19 m de desnivel por vuelta, pendientes de hasta un 12 % y rasantes ciegas. Los tramos vecinos quedan a alturas parecidas, como en un circuito construido en una ladera.
+- La lluvia, la nieve y el hielo son solo visuales: el agarre no cambia.
+
 ## 0.0.153
 - Ambientación realista en los 13 circuitos de karts nuevos (Genk, Fagnes, Mika Salo y los diez de prueba). Solo cambia el aspecto: el trazado y la física son los mismos.
 - Común a todos: terreno continuo hasta el horizonte (sin vacíos), barreras de plástico en todo el borde, valla de malla con publicidad de marcas inventadas, público en la salida y torres de focos.

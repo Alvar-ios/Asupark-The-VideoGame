@@ -8,6 +8,7 @@ import { FXU } from './fantasy.js';
 import { VENUES } from './kartvenue-data.js';
 
 const { hash, fbm, sstep, TAU, tex, grassTex, paint, stripes, boxM, place, B, cyl, lumpy, hipRoof, merge, inst, glowMesh, waterNormals, mountains, flush, softTex } = FXU;
+const mergeG = (list) => merge(list.map((g) => paint(g, 0xffffff, 0)));
 export const isVenue = (id) => !!VENUES[id];
 
 const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -34,11 +35,58 @@ function meshTex() {
   return t;
 }
 
+// partículas que siguen a la cámara (lluvia, nieve, hojas, pétalos, luciérnagas, polvo)
+function followCam(G, obj, anim, box, update) {
+  const cam = new THREE.Vector3(); let ok = false; obj.onBeforeRender = (r, s, c) => { cam.copy(c.position); ok = true; };
+  obj.frustumCulled = false; G.add(obj); anim.push((dt) => { if (ok) { obj.position.set(cam.x, cam.y, cam.z); } update(Math.min(dt, 0.05)); });
+}
+function dotTex() { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); }
+
 export function kartVenue(tr, th, scene, q, anim) {
   const VN = VENUES[th.id]; if (!VN) return;
   const S = VN.scene, L = WALL, N = tr.N, mobile = q.density < 1, shadow = !!q.shadows, G = new THREE.Group(); scene.add(G);
   const bins = { plain: [], stone: [], plaster: [], facade: [], roof: [], lit: [] }, glows = [];
   const has = (f) => (S.features || []).includes(f);
+  const addEffects = () => {
+    const BX = 38, rr = (k, a) => hash(k, a);
+    // lluvia: trazos que caen deprisa
+    if (S.rain) { const n = mobile ? 900 : 2400, pos = new Float32Array(n * 6); for (let k = 0; k < n; k++) { const x = (rr(k, 1) - 0.5) * 2 * BX, y = rr(k, 2) * 30 - 8, z = (rr(k, 3) - 0.5) * 2 * BX; pos.set([x, y, z, x + 0.15, y + 1.3, z], k * 6); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xa8b8c8, transparent: true, opacity: 0.45, depthWrite: false }));
+      followCam(G, m, anim, BX, (dt) => { for (let k = 0; k < n; k++) { let y = pos[k * 6 + 1] - dt * 30; if (y < -8) y += 30; pos[k * 6 + 1] = y; pos[k * 6 + 4] = y + 1.3; } g.attributes.position.needsUpdate = true; }); }
+    // nieve, hojas, pétalos y polvo: puntos que caen o vuelan con vaivén
+    const flakes = (n, cols, size, vy, wind, add = false, opacity = 0.95) => { const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color(); for (let k = 0; k < n; k++) { pos.set([(rr(k, 4) - 0.5) * 2 * BX, rr(k, 5) * 26 - 6, (rr(k, 6) - 0.5) * 2 * BX], k * 3); c.set(cols[k % cols.length]); col.set([c.r, c.g, c.b], k * 3); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.Points(g, new THREE.PointsMaterial({ size, map: dotTex(), vertexColors: true, transparent: true, opacity, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }));
+      let t = 0; followCam(G, m, anim, BX, (dt) => { t += dt; for (let k = 0; k < n; k++) { let x = pos[k * 3] + (wind + Math.sin(t * 1.3 + k) * 0.8) * dt, y = pos[k * 3 + 1] - vy * dt * (0.7 + (k % 5) * 0.1), z = pos[k * 3 + 2] + Math.cos(t * 1.1 + k * 0.7) * 0.6 * dt; if (y < -6) y += 26; if (x > BX) x -= 2 * BX; if (x < -BX) x += 2 * BX; pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; } g.attributes.position.needsUpdate = true; }); return m; };
+    if (S.snowfall) flakes(mobile ? 700 : 1800, [0xffffff], 0.35, 1.6, 0.6);
+    if (S.leaves) flakes(mobile ? 160 : 420, S.leaves, 0.4, 1.1, 1.4);
+    if (S.petals) flakes(mobile ? 220 : 520, S.petals, 0.32, 0.9, 1.0);
+    if (S.dust) flakes(mobile ? 500 : 1400, [S.dust], 0.22, 0.3, 9, false, 0.7);
+    // luciérnagas: puntos de luz cerca del suelo que se encienden y se apagan
+    if (S.fireflies) { const ff = flakes(mobile ? 120 : 300, [0xd8ff6a, 0xfff07a], 0.5, -0.05, 0.2, true, 1); let t = 0; anim.push((dt) => { t += dt; ff.material.opacity = 0.55 + 0.45 * Math.sin(t * 3.1); }); }
+    // relámpagos: destellos de la luz de la escena cada pocos segundos
+    if (S.lightning) { const lights = []; scene.traverse((o) => { if (o.isHemisphereLight || o.isDirectionalLight) lights.push([o, o.intensity]); }); let t = 0, next = 4; anim.push((dt) => { t += dt; const f = t - next; const k = f > 0 && f < 0.5 ? (f < 0.08 || (f > 0.18 && f < 0.26) ? 3.2 : 1) : 1; for (const [o, i0] of lights) o.intensity = i0 * k; if (f > 0.5) next = t + 5 + hash(Math.floor(t), 7) * 8; }); }
+    // aurora boreal: cortinas verdes y violetas que se mueven sobre el mar
+    if (S.aurora) { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { t: { value: 0 } },
+        vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform float t; varying vec2 vU; void main(){ float b = 0.5 + 0.5 * sin(vU.x * 60.0 + t * 0.6 + sin(vU.x * 9.0 + t * 0.35) * 3.0); float c = 0.5 + 0.5 * sin(vU.x * 23.0 - t * 0.4); float a = smoothstep(0.0, 0.25, vU.y) * pow(1.0 - vU.y, 1.6) * (0.25 + 0.75 * b * c); vec3 col = mix(vec3(0.15, 1.0, 0.55), vec3(0.65, 0.3, 1.0), smoothstep(0.35, 1.0, vU.y)); gl_FragColor = vec4(col * a * 0.9, a); }' });
+      for (const [r, h, y, a0] of [[900, 300, 320, 0.4], [1100, 380, 380, 0.25]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 64, 1, true, Math.PI * 0.55 + a0, Math.PI * 0.9), mat); m.position.set(cx, y, cz); m.frustumCulled = false; m.renderOrder = -5; G.add(m); }
+      anim.push((dt) => { mat.uniforms.t.value += dt; }); }
+    // volcán en erupción en otra isla: cráter encendido, coladas de lava y columna de humo
+    if (S.volcano) { const a = -Math.PI / 2 + 0.35, vx = cx + Math.cos(a) * 520, vz = cz + Math.sin(a) * 520, H0 = WATER - 6, HV = 230, Rv = 300;
+      const g = lumpy(new THREE.ConeGeometry(Rv, HV, 40, 10, true), 0.12, 6); g.translate(0, HV / 2, 0); const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), lo = new THREE.Color(0x2a2422), hi = new THREE.Color(0x4a3a34), red = new THREE.Color(0x8a2a12);
+      for (let v = 0; v < p.count; v++) { const y = p.getY(v); if (y > HV * 0.93) p.setY(v, HV * 0.93); const t2 = y / HV; c.copy(lo).lerp(hi, fbm(p.getX(v) / 40, p.getZ(v) / 40)).lerp(red, sstep(0.75, 0.93, t2) * 0.6); col.set([c.r, c.g, c.b], v * 3); }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); const vm = new THREE.Mesh(g, lam()); vm.position.set(vx, H0, vz); vm.frustumCulled = false; G.add(vm);
+      const topR = Rv * 0.07, topY = H0 + HV * 0.93; const crater = new THREE.Mesh(new THREE.CircleGeometry(topR * 1.1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff6a1a, fog: false })); crater.position.set(vx, topY + 0.5, vz); G.add(crater);
+      glows.push([vx, topY + 8, vz, 120, 0xff5a10, 1.2], [vx, topY + 30, vz, 260, 0xff4a10, 0.35]);
+      const lava = []; for (let k = 0; k < 7; k++) { const an = hash(k, 151) * TAU, pts = []; for (let t2 = 0; t2 <= 1.0001; t2 += 0.1) { const r = topR + (Rv * 0.75 - topR) * t2, wob = Math.sin(t2 * 9 + k) * 0.08; pts.push(new THREE.Vector3(vx + Math.cos(an + wob) * r, topY - (HV * 0.93) * t2 * 0.72 + 2, vz + Math.sin(an + wob) * r)); } lava.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 3.5 - k * 0.2, 5)); }
+      const lm = new THREE.Mesh(mergeG(lava), new THREE.MeshBasicMaterial({ color: 0xff5a14, fog: false })); lm.frustumCulled = false; G.add(lm);
+      const st = softTex(), smoke = []; for (let k = 0; k < (mobile ? 14 : 28); k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, color: k % 3 ? 0x3a3230 : 0x5a4a44, transparent: true, depthWrite: false, opacity: 0.6 })); m.userData.t = k / 28; G.add(m); smoke.push(m); }
+      anim.push((dt) => { for (const m of smoke) { let t2 = (m.userData.t += dt * 0.025); if (t2 > 1) t2 = m.userData.t = 0; m.position.set(vx + t2 * 140 + Math.sin(t2 * 6 + m.id) * 20, topY + 20 + t2 * 420, vz + t2 * 40); m.scale.setScalar(60 + t2 * 260); m.material.opacity = 0.75 * (1 - t2) * Math.min(1, t2 * 8); } crater.material.color.setHSL(0.05, 1, 0.5 + 0.08 * Math.sin(performance.now() / 300)); }); }
+    // farolas encendidas detrás de la valla (noche, hora azul)
+    if (S.lights) { const lp = []; for (let i = 0; i < N; i += 26) { const s = (i / 26) % 2 ? 1 : -1, [x, z] = side(i, s, L + 2.6); if (roadDist(x, z, null, L + 3) < L + 2 || !land(x, z)) continue; const y = hAt(x, z); lp.push(paint(place(merge([paint(cyl(0.08, 0.12, 5.5, 6).translate(0, 2.75, 0), 0x2a2e34, 0.2), paint(B(0.9, 0.06, 0.06).translate(0.35, 5.4, 0), 0x2a2e34, 0)]), x, y, z, yawAt(i) + (s > 0 ? Math.PI : 0)), 0xffffff, 0)); const [hx, hz] = side(i, s, L + 2.0); bins.lit.push(paint(place(new THREE.SphereGeometry(0.22, 8, 6), hx, y + 5.3, hz), S.lights, 0)); glows.push([hx, y + 5.3, hz, 6, S.lights, 0.9], [hx, y + 2.5, hz, 16, S.lights, 0.14]); }
+      if (lp.length) bins.plain.push(merge(lp)); }
+  };
 
   // ---------- pista: distancias, lados y alturas ----------
   const cs = 8, grid = new Map();
@@ -95,7 +143,7 @@ export function kartVenue(tr, th, scene, q, anim) {
   const hAt = (x, z) => { const fx = Math.min(n - 1.001, Math.max(0, (x - gx0) / step)), fz = Math.min(n - 1.001, Math.max(0, (z - gz0) / step)), a = Math.floor(fx), b = Math.floor(fz), u = fx - a, v = fz - b, k = id(a, b); return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + n] * (1 - u) + H[k + n + 1] * u) * v; };
   const slopeAt = (x, z) => Math.hypot(hAt(x + 4, z) - hAt(x - 4, z), hAt(x, z + 4) - hAt(x, z - 4)) / 8;
   {
-    const [g1, g2, dry, rock] = S.cols.map((h) => new THREE.Color(h)), sand = new THREE.Color(S.relief === 'island' || has('beach') ? 0xf0e0b0 : 0xd8c8a0), snow = new THREE.Color(0xf2f5f8), c = new THREE.Color();
+    const [g1, g2, dry, rock] = S.cols.map((h) => new THREE.Color(h)), sand = new THREE.Color(S.sand ?? (S.relief === 'island' || has('beach') ? 0xf0e0b0 : 0xd8c8a0)), snow = new THREE.Color(0xf2f5f8), c = new THREE.Color();
     const crops = [0xd8c070, 0x8fbf4a, 0x8a6a48, 0xb8d070, 0x6f9a3a].map((h) => new THREE.Color(h));
     const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), col = new Float32Array(n * n * 3), idx = new Uint32Array((n - 1) * (n - 1) * 6);
     for (let r = 0; r < n; r++) for (let q2 = 0; q2 < n; q2++) {
@@ -105,8 +153,9 @@ export function kartVenue(tr, th, scene, q, anim) {
       if ((S.relief === 'mesas' || S.relief === 'canyon') && y > FL + 4) { const band = Math.floor((y - FL) / 3.2) % 3; c.copy(rock).multiplyScalar(band === 0 ? 1 : band === 1 ? 1.18 : 0.88); }
       c.lerp(rock, sstep(0.55, 1.1, sl));
       if (S.snow && fbm(x / 22 + 4, z / 22) > 0.42 && d > 10) c.lerp(snow, 0.85);
-      if (y < WATER + 1.6 && seaS(x, z) > -40) c.lerp(sand, 0.9);
-      if (d < 14 && y > WATER + 1) c.copy(g1).multiplyScalar(1 + (Math.floor(d / 3) % 2 ? 0.04 : -0.04)); // césped cortado junto a la pista
+      if (y < WATER + 1.6 && seaS(x, z) > (S.relief === 'island' ? -14 : -40)) c.lerp(sand, 0.9);
+      if (S.snowAll && sl < 0.9) c.copy(snow).multiplyScalar(0.94 + 0.08 * fbm(x / 9, z / 9)).lerp(rock, sstep(0.5, 0.9, sl));
+      if (d < 14 && y > WATER + 1 && !S.snowAll) c.copy(g1).multiplyScalar(1 + (Math.floor(d / 3) % 2 ? 0.04 : -0.04)); // césped cortado junto a la pista
       c.multiplyScalar(0.9 + 0.2 * fbm(x / 11 + 4, z / 11));
       col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     }
@@ -115,7 +164,7 @@ export function kartVenue(tr, th, scene, q, anim) {
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: grassTex('#9a9a94', ['#8a8a84', '#aaaaa2', '#7e7e76']), vertexColors: true })); m.frustumCulled = false; m.receiveShadow = shadow; G.add(m);
   }
   if (S.relief === 'coast' || S.relief === 'island') {
-    const size = 3600, g = new THREE.PlaneGeometry(size, size, 60, 60).rotateX(-Math.PI / 2).translate(cx, WATER, cz), p = g.attributes.position, col = new Float32Array(p.count * 3), sh = new THREE.Color(S.relief === 'island' || th.id === 'cala' ? 0x3fd0d0 : 0x4a9aa8), dp = new THREE.Color(th.dusk ? 0x24407a : S.snow ? 0x2a4a62 : 0x1f5f9a), c = new THREE.Color();
+    const size = 3600, g = new THREE.PlaneGeometry(size, size, 60, 60).rotateX(-Math.PI / 2).translate(cx, WATER, cz), p = g.attributes.position, col = new Float32Array(p.count * 3), sh = new THREE.Color(S.water ? S.water[0] : S.relief === 'island' || th.id === 'cala' ? 0x3fd0d0 : 0x4a9aa8), dp = new THREE.Color(S.water ? S.water[1] : th.dusk ? 0x24407a : S.snow ? 0x2a4a62 : 0x1f5f9a), c = new THREE.Color();
     for (let i = 0; i < p.count; i++) { const dd = WATER - hAt(p.getX(i), p.getZ(i)); c.copy(sh).lerp(dp, sstep(0.5, 9, dd)); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const nm = waterNormals(); nm.repeat.set(size / 24, size / 24);
     const m = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, specular: th.dusk ? 0xffa868 : 0xbfd8e8, shininess: 70, normalMap: nm, normalScale: new THREE.Vector2(0.6, 0.6), transparent: true, opacity: 0.95 }));
@@ -125,7 +174,7 @@ export function kartVenue(tr, th, scene, q, anim) {
   // campos de cultivo: parcelas sobre el terreno, con surcos y bordes nítidos (trigo, verde, labrado, colza, pasto)
   if (has('fields')) {
     const rows = tex(64, 64, (x, W, H) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H); for (let k = 0; k < W; k += 8) { x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(k, 0, 3, H); } });
-    const crops = [0xd8c070, 0x8fbf4a, 0x8a6a48, 0xe6d04a, 0x6f9a3a, 0xb89a5a].map((h) => new THREE.Color(h)), a = 0.45, ca = Math.cos(a), sa = Math.sin(a), FU = 46, FV = 34, pos = [], uv = [], col = [];
+    const crops = (S.crops || [0xd8c070, 0x8fbf4a, 0x8a6a48, 0xe6d04a, 0x6f9a3a, 0xb89a5a]).map((h) => new THREE.Color(h)), a = 0.45, ca = Math.cos(a), sa = Math.sin(a), FU = 46, FV = 34, pos = [], uv = [], col = [];
     const W = (u, v) => [u * ca - v * sa, u * sa + v * ca];
     const uC = cx * ca + cz * sa, vC = -cx * sa + cz * ca;
     for (let fu = Math.floor((uC - 340) / FU); fu <= Math.ceil((uC + 340) / FU); fu++) for (let fv = Math.floor((vC - 340) / FV); fv <= Math.ceil((vC + 340) / FV); fv++) {
@@ -179,6 +228,7 @@ export function kartVenue(tr, th, scene, q, anim) {
     put(boxM(30, 7, 10, 3.2, 3.5).translate(0, 3.5, 0), bu, bv, 0xeeeae2, 0.25, 'facade');
     put(B(30.4, 1.2, 10.4).translate(0, 3.6, 0), bu, bv, 0x2f3a48, 0);
     put(B(31, 0.4, 11.5).translate(0, 7.2, 0), bu, bv, 0x9aa0a8, 0);
+    if (S.neon) { const [x, z] = at(bu, bv); bins.lit.push(paint(place(B(31.2, 0.18, 0.18).translate(0, 7.45, 5.8), x, Y, z, yaw), 0xff2fb9, 0), paint(place(B(31.2, 0.18, 0.18).translate(0, 4.25, 5.25), x, Y, z, yaw), 0x19e3ff, 0)); glows.push([x, Y + 7.5, z, 26, 0xff2fb9, 0.35]); }
     put(B(28, 0.25, 3).translate(0, 3.1, 6.2), bu, bv, 0xd0d4d8, 0);
     { const sg = new THREE.PlaneGeometry(16, 3).translate(0, 9.2, 5.3); const [x, z] = at(bu, bv); const m = new THREE.Mesh(place(sg, x, Y, z, yaw), new THREE.MeshBasicMaterial({ map: nameSign(th.name.replace(/\s*\(test\)/i, '')) })); G.add(m); put(B(16.4, 3.3, 0.3).translate(0, 9.2, 5.05), bu, bv, 0x1a1d22, 0); }
     // torre de control
@@ -220,7 +270,7 @@ export function kartVenue(tr, th, scene, q, anim) {
     inst(G, body, ppl, () => [1, 1], null, lam(), false, (r) => [0xd8312a, 0x1f5fd0, 0xffcf2e, 0x22a845, 0xf4f4f4, 0x303438, 0xff7a1a][Math.floor(r * 7)]);
   }
   // torres de focos alrededor
-  for (let k = 0; k < 6; k++) { const i = Math.floor((k + 0.3) * N / 6), s = k % 2 ? 1 : -1, [x, z] = side(i, s, L + 4); if (roadDist(x, z, null, L + 6) < L + 3 || !land(x, z)) continue; const y = hAt(x, z); bins.plain.push(paint(place(merge([paint(cyl(0.22, 0.34, 16, 8).translate(0, 8, 0), 0x9aa0a6, 0.3), paint(B(3, 1.6, 0.5).translate(0, 16.4, 0), 0x3a3e44, 0), paint(B(2.8, 1.4, 0.1).translate(0, 16.4, -0.3), 0xf4f0e0, 0)]), x, y, z, yawAt(i) + (s > 0 ? -Math.PI / 2 : Math.PI / 2)), 0xffffff, 0)); }
+  for (let k = 0; k < 6; k++) { const i = Math.floor((k + 0.3) * N / 6), s = k % 2 ? 1 : -1, [x, z] = side(i, s, L + 4); if (roadDist(x, z, null, L + 6) < L + 3 || !land(x, z)) continue; const y = hAt(x, z); if (th.night || S.lights) { glows.push([x, y + 16.4, z, 14, 0xfff4e0, 0.9]); glows.push([x, y + 16.4, z, 40, 0xfff0d0, 0.12]); } bins.plain.push(paint(place(merge([paint(cyl(0.22, 0.34, 16, 8).translate(0, 8, 0), 0x9aa0a6, 0.3), paint(B(3, 1.6, 0.5).translate(0, 16.4, 0), 0x3a3e44, 0), paint(B(2.8, 1.4, 0.1).translate(0, 16.4, -0.3), 0xf4f0e0, 0)]), x, y, z, yawAt(i) + (s > 0 ? -Math.PI / 2 : Math.PI / 2)), 0xffffff, 0)); }
 
   // ---------- vegetación ----------
   const TREE = {
@@ -248,7 +298,7 @@ export function kartVenue(tr, th, scene, q, anim) {
       spots.push([x, z, hAt(x, z) - 0.15, hash(k, type.length * 7 + 3)]);
     }
     if (trunk) inst(G, trunk, spots, (r) => [0.75 + r * 0.6, 0.75 + r * 0.6], 0xffffff, lam(), shadow);
-    inst(G, crown, spots, (r) => [0.75 + r * 0.6, 0.75 + r * 0.6], null, lam({ side: type === 'palm' ? THREE.DoubleSide : THREE.FrontSide }), shadow, (r) => tints[Math.floor((r * 13) % 1 * tints.length)]);
+    inst(G, crown, spots, (r) => [0.75 + r * 0.6, 0.75 + r * 0.6], null, lam({ side: type === 'palm' ? THREE.DoubleSide : THREE.FrontSide }), shadow, (r) => { const tt = (S.tints && S.tints[type]) || tints; return tt[Math.floor((r * 13) % 1 * tt.length)]; });
   }
 
   // ---------- piezas de cada lugar ----------
@@ -266,7 +316,7 @@ export function kartVenue(tr, th, scene, q, anim) {
     const ccols = [0xd8312a, 0x1f5fd0, 0x2f9a3f, 0xe8a020, 0xf4f4f4, 0x7a3a8a, 0x1a6a6a], cont = [];
     for (let k = 0; k < (mobile ? 40 : 90); k++) { const x = cx + (hash(k, 61) < 0.5 ? -1 : 1) * (RX + 30 + hash(k, 62) * 70), z = qz - 2 + hash(k, 63) * 8; if (DAt(x, z) < L + 6) continue; const lvl = Math.floor(hash(k, 64) * 3); cont.push([x, z, FL + lvl * 2.6, hash(k, 65), hash(k, 66) < 0.5 ? 0 : Math.PI / 2]); }
     inst(G, merge([paint(boxM(6, 2.6, 2.4, 0.6, 2.6, false).translate(0, 1.3, 0), 0xffffff, 0.35)]), cont, () => [1, 1], null, lam(), shadow, (r) => ccols[Math.floor(r * ccols.length)]);
-    for (const sgn of [-1, 1]) { const x = cx + sgn * (RX + 55), z = qz - 6; const g = []; for (const a of [-5, 5]) for (const b of [-4, 4]) g.push(paint(B(0.8, 22, 0.8).translate(a, 11, b), 0xe8a020, 0.2)); g.push(paint(B(11, 2, 9).translate(0, 22, 0), 0xe8a020, 0.2), paint(B(2.4, 1.6, 34).translate(0, 23.6, -8), 0xe8a020, 0.15), paint(B(3, 2.4, 3).translate(0, 25, 4), 0x3a3e44, 0)); bins.plain.push(place(merge(g), x, FL, z, 0)); }
+    for (const sgn of [-1, 1]) { const x = cx + sgn * (RX + 55), z = qz - 6; const g = []; for (const a of [-5, 5]) for (const b of [-4, 4]) g.push(paint(B(0.8, 22, 0.8).translate(a, 11, b), 0xe8a020, 0.2)); g.push(paint(B(11, 2, 9).translate(0, 22, 0), 0xe8a020, 0.2), paint(B(2.4, 1.6, 34).translate(0, 23.6, -8), 0xe8a020, 0.15), paint(B(3, 2.4, 3).translate(0, 25, 4), 0x3a3e44, 0)); bins.plain.push(place(merge(g), x, FL, z, 0)); if (S.lights) glows.push([x, FL + 26.5, z + 4, 4, 0xff2020, 1], [x, FL + 24.5, z - 24, 4, 0xff2020, 1]); }
     for (let k = 0; k < 4; k++) { const [w, d] = [30, 16], x = cx + (k % 2 ? 1 : -1) * (RX + 18 + Math.floor(k / 2) * 38), z = shoreZ + 22; if (!freeAt(x, z, L + 10)) continue; bins.plain.push(paint(place(boxM(w, 9, d, 3, 3).translate(0, 4.5, 0), x, FL, z, 0), [0x9aa4ae, 0xb8a890, 0x8a9a8a, 0xc0b8a8][k], 0.35)); bins.roof.push(paint(place(new THREE.CylinderGeometry(d / 2 + 0.5, d / 2 + 0.5, w + 0.6, 4, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.35, 1), x, FL + 9, z, 0), 0x7a8088, 0.2)); }
     for (let k = 0; k < (mobile ? 5 : 9); k++) boat(cx - RX + hash(k, 41) * RX * 2, shoreZ - 14 - hash(k, 42) * 60, hash(k, 45) < 0.4, k);
   }
@@ -313,7 +363,7 @@ export function kartVenue(tr, th, scene, q, anim) {
     const rotors = [];
     if (has('turbines')) for (let k = 0, made = 0; k < 40 && made < (mobile ? 4 : 7); k++) { const a = hash(k, 101) * TAU, r = R + 170 + hash(k, 102) * 260, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (!land(x, z, 1)) continue; const y = hAt(x, z); bins.plain.push(paint(place(cyl(0.9, 1.7, 58, 10).translate(0, 29, 0), x, y, z), 0xf4f4f4, 0.15)); const g = new THREE.Group(); g.position.set(x, y + 58, z); g.rotation.y = Math.atan2(cx - x, cz - z); const hub = new THREE.Mesh(merge([paint(B(2.2, 2.2, 6).translate(0, 0, -1.5), 0xf4f4f4, 0.1)]), lam()); g.add(hub); const rot = new THREE.Group(); rot.position.set(0, 0, 1.8); const bl = []; for (let b = 0; b < 3; b++) bl.push(paint(new THREE.BoxGeometry(1.6, 26, 0.35).translate(0, 13, 0).rotateZ((b / 3) * TAU), 0xf8f8f8, 0.05)); rot.add(new THREE.Mesh(merge(bl), lam())); g.add(rot); G.add(g); rotors.push([rot, 0.9 + hash(k, 103) * 0.4]); made++; }
     if (has('windmill')) { const w = spot(R + 25, R + 90, L + 14, null, 111); if (w) { bins.stone.push(paint(place(cyl(2.6, 3.8, 11, 12).translate(0, 5.5, 0), w[0], w[2], w[1]), 0xe8e0d0, 0.3)); bins.roof.push(paint(place(new THREE.ConeGeometry(3.2, 4, 12).translate(0, 13, 0), w[0], w[2], w[1]), 0x4a3a2a, 0.2)); const g = new THREE.Group(); g.position.set(w[0], w[2] + 11.5, w[1]); g.rotation.y = Math.atan2(cx - w[0], cz - w[1]); const rot = new THREE.Group(); rot.position.set(0, 0, 3.4); const bl = []; for (let b = 0; b < 4; b++) bl.push(paint(new THREE.BoxGeometry(1.8, 9, 0.15).translate(0, 5, 0).rotateZ((b / 4) * TAU), 0xf0e8d8, 0.1)); rot.add(new THREE.Mesh(merge(bl), lam())); g.add(rot); G.add(g); rotors.push([rot, 0.5]); } }
-    anim.push((dt) => { for (const [r, sp] of rotors) r.rotation.z += dt * sp; });
+    anim.push((dt) => { for (const [r, sp] of rotors) r.rotation.z += dt * sp * (S.windy || 1); });
   }
   if (has('lighthouse')) {
     const lh = spot(R + 20, R + 90, L + 14, -Math.PI / 2, 120) || [cx, z0 - 30, FL];
@@ -331,5 +381,6 @@ export function kartVenue(tr, th, scene, q, anim) {
   const seaDir = S.relief === 'coast' ? -Math.PI / 2 : null;
   if (S.relief !== 'island') mountains(G, cx, cz, 24, 900, 1350, S.mount, seaDir != null ? (a) => Math.abs(((a - seaDir + Math.PI * 3) % TAU) - Math.PI) < 0.9 : null);
   else mountains(G, cx, cz, 5, 1200, 1500, S.mount);
-  flush(G, bins, glows, shadow, !!th.dusk);
+  addEffects();
+  flush(G, bins, glows, shadow, !!(th.dusk || th.night));
 }

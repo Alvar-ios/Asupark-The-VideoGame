@@ -307,6 +307,8 @@ function asphaltTex(th) {
     baseLum = 138; noiseAmp = 36; speckRatio = 0.15; coolB = 14;
   } else if (th.id === 'neon') {
     baseLum = 58; noiseAmp = 28; speckRatio = 0.16; coolB = 12;
+  } else if (th.asphalt) {
+    ({ lum: baseLum, amp: noiseAmp, speck: speckRatio, warm: warmR = 0, cool: coolB = 0 } = th.asphalt);
   } else {
     baseLum = 114; noiseAmp = 30; speckRatio = 0.10;
   }
@@ -1082,6 +1084,7 @@ function roadMesh(tr, th, stride = 1) {
   } else if (th.id === 'valle') {
     roadRough = 0.7; roadMetal = 0.02; envInt = 0.34;
   }
+  if (th.roadFinish) ({ rough: roadRough, metal: roadMetal, env: envInt } = th.roadFinish);
 
   const roadMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true, side: THREE.DoubleSide,
@@ -2489,7 +2492,7 @@ function scenery(tr, th, scene, rng, q) {
     windMeshes.push({ mesh: gm, spots: bladeSpots, kind: 'grass' });
   }
   // postes de neón junto a la valla
-  if (th.night) {
+  if (th.night && !th.noNeonEdge) {
     const posts = [];
     for (let s = 0; s < tr.len; s += 28) {
       const i = Math.floor(s / tr.ds) % tr.N;
@@ -3031,7 +3034,7 @@ export function buildWorld(tr, th, opt = {}) {
   const lm = new THREE.MeshBasicMaterial({ color: 0x66e8ff, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
   for (const f of [1 / 3, 2 / 3]) { const hwf = roadHalfAt(tr), m = new THREE.Mesh(stripGeom(tr, tr.len * f, tr.len * f + 1.4, (i, j, t) => -hwf(i, j, t), hwf, 0.07), lm); m.frustumCulled = false; scene.add(m); }
   // luces de borde en pista nocturna
-  if (th.night) {
+  if (th.night && !th.noNeonEdge) {
     for (const [a, b, c] of [[-(ROAD_HALF - 0.35), -(ROAD_HALF - 0.05), 0x19e3ff], [ROAD_HALF - 0.05, ROAD_HALF - 0.35, 0xff2fb9]]) {
       const m = new THREE.Mesh(stripGeom(tr, 0, tr.len - 1, Math.min(a, b), Math.max(a, b), 0.05), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       scene.add(m);

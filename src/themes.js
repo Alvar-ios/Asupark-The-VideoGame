@@ -8,6 +8,7 @@ import { LUMEN, POP } from './fantasy-data.js';
 import { KART_TESTS } from './karts-test.js';
 import { KART_REAL } from './karts-real.js';
 import { VENUES } from './kartvenue-data.js';
+import { RELIEF } from './kartvenue-relief.js';
 import { hashStr } from './rng.js';
 import { isVisibleTrack } from './visible.js';
 
@@ -289,6 +290,8 @@ export const THEMES = {
 };
 // clima y luz de la ambientación de los circuitos de karts nuevos (kartvenue-data.js)
 for (const [id, v] of Object.entries(VENUES)) if (THEMES[id]) Object.assign(THEMES[id], v.look);
+// relieve de los circuitos de prueba: el trazado sigue un terreno ondulado, con desniveles de 15 a 19 m (kartvenue-relief.js)
+for (const [id, pts] of Object.entries(RELIEF)) if (THEMES[id]) THEMES[id].style = { ...THEMES[id].style, hillPts: pts, hillSmooth: 3 };
 const ALL_THEME_LIST = ['genk', 'fagnes', 'mika-salo', 'puerto', 'mesa', 'olas', 'canon', 'huerta', 'molino', 'bosque', 'faro', 'cala', 'isla', 'lemans', 'lider', 'misty', 'castle', 'lumen', 'pop', 'pruebas', 'monaco', 'spa', 'valle', 'desierto', 'neon', 'nieve', 'prisma', 'amazonas', 'karting', 'asupark', 'madring', 'magarigawa', 'muralla', 'rally', 'palomring', 'italia'];
 // solo circuitos visibles (ver src/visible.js)
 export const THEME_LIST = ALL_THEME_LIST.filter(isVisibleTrack);
