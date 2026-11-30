@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Herramienta de circuitos reales</title>
+<script src="/config.js"></script>
 <style>
   :root { --ink:#1d2330; --mut:#6b7280; --line:#d9dde5; --acc:#d62c22; --bg:#f6f7f9; }
   * { box-sizing: border-box; }
@@ -125,6 +126,7 @@
     <button class="primary" id="pack" disabled>Generar paquete</button>
     <button id="dl" disabled>Descargar .json</button>
     <button id="copy" disabled>Copiar</button>
+    <button class="primary" id="save" disabled>Guardar en la base</button>
     <span class="pill" id="msg"></span>
   </div>
   <textarea class="out" id="out" readonly placeholder="El paquete aparece aquí"></textarea>
@@ -133,6 +135,33 @@
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+const CFG = (window.DRIFT_CONFIG || {});
+const SB = CFG.supabaseUrl, SBKEY = CFG.supabaseKey, BUCKET = 'circuit-assets';
+const slug = (t) => String(t || 'circuito').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'circuito';
+const safeName = (n) => n.replace(/[^\w.-]+/g, '_');
+const dataURLtoBlob = (d) => { const [h, b] = d.split(','); const mime = h.match(/:(.*?);/)[1]; const bin = atob(b); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime }); };
+async function uploadAsset(path, blob) {
+  const r = await fetch(SB + '/storage/v1/object/' + BUCKET + '/' + path, { method: 'POST', headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }, body: blob });
+  if (!r.ok) throw new Error('subida ' + path + ': ' + r.status + ' ' + (await r.text()).slice(0, 160));
+  return path;
+}
+async function saveRecord() {
+  if (!lastPkg) return;
+  $('save').disabled = true; $('msg').textContent = 'Guardando…'; setErr('');
+  try {
+    const base = slug(lastPkg.identidad.nombre) + '-' + Date.now();
+    const images = [];
+    if (S.sketch) images.push({ tipo: 'boceto', nombre: S.sketch.name, path: await uploadAsset(base + '/boceto-' + safeName(S.sketch.name), dataURLtoBlob(S.sketch.dataURL)) });
+    for (let i = 0; i < S.photos.length; i++) { const p = S.photos[i]; images.push({ tipo: 'foto', nombre: p.name, descripcion: lastPkg.fotos[i].descripcion, path: await uploadAsset(base + '/foto-' + (i + 1) + '-' + safeName(p.name), dataURLtoBlob(p.dataURL)) }); }
+    // el registro guarda rutas de las imágenes, no las imágenes en base64
+    const data = { ...lastPkg, boceto: S.sketch ? { nombre: S.sketch.name } : null, fotos: lastPkg.fotos.map((f) => ({ nombre: f.name, descripcion: f.descripcion })) };
+    const r = await fetch(SB + '/rest/v1/circuit_fichas', { method: 'POST', headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ iame_url: S.ficha ? S.ficha.fuente : null, iame_id: S.ficha ? S.ficha.iame_id : null, data, svg: S.svg, images }) });
+    if (!r.ok) throw new Error('base de datos: ' + r.status + ' ' + (await r.text()).slice(0, 160));
+    $('msg').textContent = 'Guardado en la base';
+  } catch (e) { $('msg').textContent = 'Error'; setErr(e.message); }
+  finally { $('save').disabled = false; }
+}
+$('save').addEventListener('click', saveRecord);
 const S = { ficha: null, svg: null, sketch: null, photos: [] };
 const setErr = (t) => { $('err').textContent = t || ''; };
 const setStatus = (t, ok) => { const p = $('status'); p.textContent = t; p.className = 'pill ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); };
@@ -197,7 +226,7 @@ let lastPkg = null, lastTxt = '';
 function pack() {
   lastPkg = buildPackage(); lastTxt = JSON.stringify(lastPkg, null, 2);
   $('out').value = lastTxt.slice(0, 4000) + (lastTxt.length > 4000 ? '\n… (' + Math.round(lastTxt.length / 1024) + ' KB en total)' : '');
-  $('dl').disabled = false; $('copy').disabled = false;
+  $('dl').disabled = false; $('copy').disabled = false; $('save').disabled = !SB;
   $('msg').textContent = Math.round(lastTxt.length / 1024) + ' KB';
 }
 $('read').addEventListener('click', readFicha);
