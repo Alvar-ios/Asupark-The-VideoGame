@@ -4,6 +4,9 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.140
+- Primeros circuitos reales (test): Genk y Karting des Fagnes (Mariembourg), con el trazado de la web de IAME, escalados a unos 910 m y con la misma forma. Saltos y peraltes según el método.
+
 ## 0.0.139
 - Circuitos de prueba (test) replegados para caber en un terreno de 215 × 135 m como máximo, como Fórmula 0 y Asupark: ahora miden 140–190 m de ancho y 97–134 m de fondo, con 910–930 m de longitud y el mismo número de curvas.
 - Sin cruces: ningún tramo queda a menos de 14 m de otro no contiguo.
