@@ -1,4 +1,4 @@
-import MIKA_SK from './mika-sketch.json';
+import MIKA_SK from './mika-sketch.js';
 // Circuitos reales (karts) adaptados al método: trazado tomado de la web de IAME (tracks_dett), escalado a unos 920 m.
 // Versión de pruebas: se marcan con "(test)" en el nombre.
 export const KART_REAL = {

@@ -4,6 +4,9 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.152
+- Corrige la 0.0.151: el boceto se carga como módulo JS para que las pruebas de Node (`sim`) vuelvan a pasar.
+
 ## 0.0.151
 - La ambientación del circuito Mika Salo sigue el boceto anotado: bosque grande y normal, arbustos, edificios altos, agua, carretera no jugable y línea de meta. El boceto se registra sobre el trazado (error medio de unos 1,6 m).
 
