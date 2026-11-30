@@ -18,6 +18,7 @@ import { industrialDecor } from './industrial.js';
 import { buildModelWorld } from './trackmodel.js';
 import { genkPaddock } from './genkpaddock.js';
 import { sketchAmbience } from './sketchamb.js';
+import { kartVenue, isVenue } from './kartvenue.js';
 
 const col = (hex) => new THREE.Color(hex);
 
@@ -2562,7 +2563,8 @@ function scenery(tr, th, scene, rng, q) {
 function outerDecor(tr, th, scene, rng, q, clearance, cxm, czm, R) {
   if (th.industrial) { windLeaves.length = 0; industrialDecor(tr, th, scene, rng, q, clearance, cxm, czm, R); return; }
   if (th.id === 'italia') { windLeaves.length = 0; makeBirds(tr, scene, q.density < 1 ? 4 : 8); return; }
-  if (th.id === 'lumen') { windLeaves.length = 0; return; } // todo su entorno lo construye fantasy.js
+  if (th.id === 'lumen') { windLeaves.length = 0; return; }
+  if (isVenue(th.id)) { windLeaves.length = 0; if (!th.dusk) makeBirds(tr, scene, q.density < 1 ? 4 : 7); return; } // todo su entorno lo construye kartvenue.js // todo su entorno lo construye fantasy.js
   if (th.id === 'pop') { windLeaves.length = 0; makeBirds(tr, scene, q.density < 1 ? 4 : 8); return; } // todo su entorno lo construye italia.js
   if (th.id === 'muralla') { windLeaves.length = 0; backdrop(scene, 'karst', cxm, czm, R, 1250); makeBirds(tr, scene, q.density < 1 ? 5 : 7); return; }
   if (th.id === 'magarigawa') { windLeaves.length = 0; backdrop(scene, 'jungle', cxm, czm, R, 1500); makeBirds(tr, scene, q.density < 1 ? 5 : 7); return; }
@@ -2989,6 +2991,7 @@ export function buildWorld(tr, th, opt = {}) {
 
   startFlag(tr, th, scene, opt.flagSvg);
   const extraAnim = []; if (th.sketch) sketchAmbience(tr, th, scene, ROAD_HALF, WALL, th.sketch); else if (th.surround === 'genk') genkPaddock(tr, th, scene, ROAD_HALF, WALL); else if (th.surround) kartSurroundings(tr, th, scene, extraAnim);
+  if (isVenue(th.id)) kartVenue(tr, th, scene, q, extraAnim); // entorno realista de los circuitos de karts nuevos
   if (th.id === 'madring') madridDecor(tr, th, scene, extraAnim, q);
   if (th.id === 'magarigawa') magarigawaDecor(tr, th, scene, q);
   if (th.id === 'muralla') murallaDecor(tr, th, scene, q);

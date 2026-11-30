@@ -498,3 +498,6 @@ function flush(G, bins, glows, shadow, dusk) {
   for (const k in bins) { if (!bins[k].length) continue; const m = new THREE.Mesh(merge(bins[k]), mats[k]); m.frustumCulled = false; m.castShadow = shadow && k !== 'lit'; m.receiveShadow = shadow; G.add(m); }
   glowMesh(G, glows);
 }
+
+// utilidades compartidas con la ambientación de los circuitos de karts (kartvenue.js)
+export const FXU = { hash, vnoise, fbm, sstep, rnd, TAU, tex, speck, grassTex, stoneTex, plasterTex, facadeTex, roofTex, waterNormals, softTex, paint, stripes, boxM, place, B, cyl, lumpy, hipRoof, norm, merge, inst, glowMesh, waterPlane, mountains, flush };

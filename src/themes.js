@@ -7,6 +7,7 @@ import { NODES as RA_NODES, START as RA_START, HILLS as RA_HILLS, FORDS as RA_FO
 import { LUMEN, POP } from './fantasy-data.js';
 import { KART_TESTS } from './karts-test.js';
 import { KART_REAL } from './karts-real.js';
+import { VENUES } from './kartvenue-data.js';
 import { hashStr } from './rng.js';
 import { isVisibleTrack } from './visible.js';
 
@@ -286,6 +287,8 @@ export const THEMES = {
   ...KART_TESTS,
   ...KART_REAL,
 };
+// clima y luz de la ambientación de los circuitos de karts nuevos (kartvenue-data.js)
+for (const [id, v] of Object.entries(VENUES)) if (THEMES[id]) Object.assign(THEMES[id], v.look);
 const ALL_THEME_LIST = ['genk', 'fagnes', 'mika-salo', 'puerto', 'mesa', 'olas', 'canon', 'huerta', 'molino', 'bosque', 'faro', 'cala', 'isla', 'lemans', 'lider', 'misty', 'castle', 'lumen', 'pop', 'pruebas', 'monaco', 'spa', 'valle', 'desierto', 'neon', 'nieve', 'prisma', 'amazonas', 'karting', 'asupark', 'madring', 'magarigawa', 'muralla', 'rally', 'palomring', 'italia'];
 // solo circuitos visibles (ver src/visible.js)
 export const THEME_LIST = ALL_THEME_LIST.filter(isVisibleTrack);

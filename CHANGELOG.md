@@ -4,6 +4,13 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.153
+- Ambientación realista en los 13 circuitos de karts nuevos (Genk, Fagnes, Mika Salo y los diez de prueba). Solo cambia el aspecto: el trazado y la física son los mismos.
+- Común a todos: terreno continuo hasta el horizonte (sin vacíos), barreras de plástico en todo el borde, valla de malla con publicidad de marcas inventadas, público en la salida y torres de focos.
+- Donde no hay boceto, además: paddock junto a la recta con edificio de dos plantas y el nombre del circuito, torre de control, carpas de equipo, furgonetas, aparcamiento lleno de coches, banderas que ondean y grada cubierta con público que se mueve.
+- Clima y entorno propio en cada uno: Puerto Viejo (puerto al atardecer con grúas, contenedores, almacenes y barcos), Mesa Roja (desierto con mesas de roca, cactus, depósito de agua y balancín de petróleo), Olas Doradas (playa al atardecer con sombrillas, chiringuito, torres de socorrista y veleros), Cañón Azul (cañón de roca a capas), Huerta Clara (viñedos, granja y campos de cultivo), Molino Verde (aerogeneradores girando, molino antiguo y campos), Bosque Negro (bosque cerrado con niebla y cabañas de leñadores), Faro (costa invernal con nieve y faro con haz), Cala (cala mediterránea con pueblo blanco, pinos y barcas), Isla (isla tropical con laguna, palmeras y cabañas sobre el agua), Fagnes (campiña de las Ardenas con campos, granja, iglesia y pueblo, cielo gris), Genk (verano) y Mika Salo (sol bajo nórdico, abedules y pinos).
+- Genk y Mika Salo conservan el bosque, los edificios y el agua de sus bocetos: solo se añade lo que va alrededor.
+
 ## 0.0.152
 - Corrige la 0.0.151: el boceto se carga como módulo JS para que las pruebas de Node (`sim`) vuelvan a pasar.
 
