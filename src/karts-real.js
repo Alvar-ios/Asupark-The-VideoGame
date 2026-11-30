@@ -10,10 +10,10 @@ export const KART_REAL = {
       rampList: [{"u":0.6414,"len":12,"h":1.6}],
       banks: [[0.4367,0.5039,7]],
     },
-    skyTop: 3108762, skyHor: 10475752, fog: 10210784, fogNear: 180, fogFar: 1700,
-    ground: 8299607, grass: 9416810, dirt: 15126410, road: 8422540, kerb1: 15840304, kerb2: 16777215,
+    skyTop: 0x6fb8e8, skyHor: 0xe6f4ff, fog: 0xdfeef8, fogNear: 180, fogFar: 1700,
+    ground: 0x9a9a8f, grass: 0x8cc063, dirt: 0xb59a6a, road: 0x4b4e57, kerb1: 0xd62c22, kerb2: 0xf5f5f5,
     wall1: 16183776, wall2: 3104648, mount: 8228722, sun: 16774098, sunDir: [-0.3,0.7,0.2],
-    hemiSky: 0xffffff, hemiGround: 0x8a7a66, hemiI: 1.5, sunI: 2.6, deco: 'madrid', treeCount: 1, treeCol: 0x4a8a3a, night: false, temp: 22, humidity: 0.45, wind: [2, 0.5], gripMul: 1, offroad: 0.6, offroadGrip: 0.8,
+    hemiSky: 0xffffff, hemiGround: 0x8a7a66, hemiI: 1.5, sunI: 2.6, deco: 'pine', surround: 'genk', treeCount: 1400, treeNear: 10, treeCol: 0x2f6b3a, night: false, temp: 22, humidity: 0.45, wind: [2, 0.5], gripMul: 1, offroad: 0.6, offroadGrip: 0.8,
   },
   fagnes: {
     id: 'fagnes', fiction: true, name: "Fagnes (test)", sub: "Trazado real de Mariembourg (Karting des Fagnes) adaptado al método", seed: "real-fagnes-1", privateClub: true, ownTerrain: true, ownEdge: true,

@@ -4,6 +4,9 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.141
+- Genk (test): ambientación en estilo cartoon. Bosque de pinos altos y frondosos alrededor del circuito, hierba más clara, asfalto gris y pianos rojos y blancos. Paddock con el edificio de boxes rojo y blanco con torre de control, una hilera de contenedores, carpas y aparcamiento.
+
 ## 0.0.140
 - Primeros circuitos reales (test): Genk y Karting des Fagnes (Mariembourg), con el trazado de la web de IAME, escalados a unos 910 m y con la misma forma. Saltos y peraltes según el método.
 

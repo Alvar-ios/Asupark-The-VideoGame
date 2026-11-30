@@ -16,6 +16,7 @@ import { lumenDecor, popDecor } from './fantasy.js';
 import { rallyDecor } from './rally.js';
 import { industrialDecor } from './industrial.js';
 import { buildModelWorld } from './trackmodel.js';
+import { genkPaddock } from './genkpaddock.js';
 
 const col = (hex) => new THREE.Color(hex);
 
@@ -2986,7 +2987,7 @@ export function buildWorld(tr, th, opt = {}) {
   }
 
   startFlag(tr, th, scene, opt.flagSvg);
-  const extraAnim = []; if (th.surround) kartSurroundings(tr, th, scene, extraAnim);
+  const extraAnim = []; if (th.surround === 'genk') genkPaddock(tr, th, scene, ROAD_HALF, WALL); else if (th.surround) kartSurroundings(tr, th, scene, extraAnim);
   if (th.id === 'madring') madridDecor(tr, th, scene, extraAnim, q);
   if (th.id === 'magarigawa') magarigawaDecor(tr, th, scene, q);
   if (th.id === 'muralla') murallaDecor(tr, th, scene, q);
