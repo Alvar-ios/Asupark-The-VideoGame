@@ -4,6 +4,10 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.139
+- Circuitos de prueba (test) replegados para caber en un terreno de 215 × 135 m como máximo, como Fórmula 0 y Asupark: ahora miden 140–190 m de ancho y 97–134 m de fondo, con 910–930 m de longitud y el mismo número de curvas.
+- Sin cruces: ningún tramo queda a menos de 14 m de otro no contiguo.
+
 ## 0.0.138
 - Circuitos de prueba (test) rehechos: mismo trazado y mismo número de curvas, ahora de 890 a 1000 m, con la pista casi a la mitad de ancha (6,8 m).
 - Saltos en la recta más larga de los circuitos que tienen una recta de 90 m o más, y peraltes de 7° en las curvas rápidas.
