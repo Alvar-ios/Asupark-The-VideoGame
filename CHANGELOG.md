@@ -4,6 +4,9 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.151
+- La ambientación del circuito Mika Salo sigue el boceto anotado: bosque grande y normal, arbustos, edificios altos, agua, carretera no jugable y línea de meta. El boceto se registra sobre el trazado (error medio de unos 1,6 m).
+
 ## 0.0.150
 - Nuevo circuito de pruebas: Alahärmä - Mika Salo (test), trazado oficial adaptado a unos 913 m. Incluye un puente en el cruce del trazado, un salto y tres peraltes. Generado solo con los datos del JSON de la ficha.
 

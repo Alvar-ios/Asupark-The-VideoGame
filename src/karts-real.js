@@ -1,3 +1,4 @@
+import MIKA_SK from './mika-sketch.json';
 // Circuitos reales (karts) adaptados al método: trazado tomado de la web de IAME (tracks_dett), escalado a unos 920 m.
 // Versión de pruebas: se marcan con "(test)" en el nombre.
 export const KART_REAL = {
@@ -39,6 +40,7 @@ export const KART_REAL = {
       rampList: [{"u":0.0663,"len":12,"h":1.6}],
       banks: [[0.1358,0.1928,7],[0.3308,0.3877,7],[0.6725,0.7547,7]],
     },
+    sketch: MIKA_SK,
     skyTop: 7321832, skyHor: 15135999, fog: 14675704, fogNear: 180, fogFar: 1700,
     ground: 9224291, grass: 9224291, dirt: 15126410, road: 2697774, kerb1: 14036002, kerb2: 16119285,
     wall1: 16119285, wall2: 14036002, mount: 8228722, sun: 16774098, sunDir: [-0.3,0.7,0.2],
