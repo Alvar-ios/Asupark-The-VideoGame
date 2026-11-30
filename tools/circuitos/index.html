@@ -6,59 +6,93 @@
 <title>Herramienta de circuitos reales</title>
 <script src="/config.js"></script>
 <style>
-  :root { --ink:#1d2330; --mut:#6b7280; --line:#d9dde5; --acc:#d62c22; --bg:#f6f7f9; }
-  * { box-sizing: border-box; }
-  body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 20px; position:sticky; top:0; z-index:2; }
-  header h1 { font-size:18px; margin:0 0 8px; }
-  main { max-width:960px; margin:0 auto; padding:18px; }
-  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:14px; }
-  section h2 { font-size:16px; margin:0 0 6px; }
-  .hint { color:var(--mut); font-size:13px; margin:0 0 10px; }
+  @font-face{font-family:"KD";src:url("/assets/barlowc-800i.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+  @font-face{font-family:"KB";src:url("/assets/barlow-500.woff2") format("woff2");font-weight:100 600;font-display:swap}
+  @font-face{font-family:"KB";src:url("/assets/barlow-700.woff2") format("woff2");font-weight:700 900;font-display:swap}
+  :root { --y:#ffc400; --yd:#a67f00; --red:#e5352b; --bg:#101216; --box:#181b22; --card:#212631; --in:#15171b; --line:#333a48; --txt:#f4f5f7; --mut:#9da6b6; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body { margin:0; font:15px/1.45 "KB", system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--txt); background:var(--bg); }
+  h1, h2 { font-family:"KD", "Arial Narrow", sans-serif; font-style:italic; font-weight:800; margin:0; letter-spacing:.01em; }
+  header { background:var(--box); border-bottom:1px solid var(--line); border-top:4px solid var(--y); padding:14px 20px; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:22px; margin:0 0 10px; }
+  main { max-width:1000px; margin:0 auto; padding:18px; }
+  section { background:var(--box); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px; }
+  section > h2 { font-size:19px; margin-bottom:4px; }
+  .hint { color:var(--mut); font-size:13px; margin:0 0 12px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
   .full { grid-column:1 / -1; }
-  label { display:block; font-size:13px; font-weight:600; margin-bottom:3px; }
-  label small { font-weight:400; color:var(--mut); }
-  input[type=text], input[type=number], select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  label { display:block; font-size:13px; font-weight:700; color:var(--mut); margin-bottom:3px; }
+  label small { font-weight:400; }
+  input[type=text], input[type=number], input[type=url], select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; color:var(--txt); background:var(--in); }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--y); outline-offset:0; border-color:transparent; }
   textarea { min-height:60px; resize:vertical; }
-  input[type=color] { width:48px; height:32px; border:1px solid var(--line); border-radius:6px; background:#fff; padding:2px; }
-  .pal { display:grid; grid-template-columns:repeat(3,1fr); gap:8px 12px; }
-  .pal div { display:flex; flex-direction:column; gap:3px; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  button { font:inherit; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; }
-  .pill { font-size:12px; padding:3px 9px; border-radius:99px; background:#eef1f6; color:var(--mut); }
-  .pill.ok { background:#e5f6ea; color:#1f7a3a; }
-  .pill.bad { background:#fde8e6; color:#a2261c; }
-  .plan { background:#fff; border:1px dashed var(--line); border-radius:8px; min-height:200px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
-  .plan img { max-width:100%; max-height:360px; }
-  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
-  .thumbs img { width:110px; height:80px; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
-  .err { color:#a2261c; font-size:13px; margin-top:6px; }
-  textarea.out { width:100%; min-height:200px; font:12px/1.4 ui-monospace, Menlo, Consolas, monospace; }
-  @media (max-width:640px){ .grid, .pal { grid-template-columns:1fr; } }
+  input[type=color] { width:48px; height:32px; border:1px solid var(--line); border-radius:6px; background:var(--in); padding:2px; }
+  button { font:inherit; font-weight:700; color:var(--txt); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--mut); }
+  button.primary { background:var(--y); color:#15171b; border:0; box-shadow:0 3px 0 var(--yd); }
+  button.primary:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 var(--yd); }
+  button.ghost { background:transparent; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.on { border:2px solid var(--y); }
+  .pill { display:inline-block; padding:4px 10px; border-radius:999px; background:var(--card); color:var(--mut); font-size:13px; }
+  .pill.ok { color:#5fd38a; } .pill.bad { color:var(--red); }
+  .err { color:var(--red); font-size:13px; min-height:18px; margin-top:6px; }
+  .out { width:100%; min-height:120px; font:12px/1.4 ui-monospace, Menlo, monospace; margin-top:12px; }
+
+  /* lienzo: plano debajo, pintura encima */
+  .stage { position:relative; width:100%; max-width:100%; aspect-ratio:1600 / 1000; background:#f4f5f7; border-radius:8px; overflow:hidden; touch-action:none; border:1px solid var(--line); }
+  .stage img, .stage canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .stage img { object-fit:contain; pointer-events:none; }
+  #planImg[hidden] { display:none; }
+  #paint { cursor:crosshair; }
+  .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#6b7280; text-align:center; padding:20px; pointer-events:none; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0; }
+  .legend { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px; }
+  .legend button { display:flex; align-items:center; gap:10px; text-align:left; padding:6px 10px; font-weight:600; font-size:14px; }
+  .sw { width:26px; height:26px; border-radius:6px; border:1px solid #0009; flex:none; }
+  #sketchPrev { display:none; max-width:100%; margin-top:12px; border-radius:8px; border:1px solid var(--line); }
+  #sketchPrev.show { display:block; }
+
+  /* fotos */
+  .results { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; margin-top:10px; }
+  .ph { padding:0; overflow:hidden; text-align:left; background:var(--card); border:2px solid transparent; }
+  .ph.sel { border-color:var(--y); }
+  .ph img { display:block; width:100%; height:120px; object-fit:cover; background:#0c0e12; }
+  .ph .cap { display:block; padding:6px 8px; font-size:11px; color:var(--mut); font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chosen { margin-top:12px; display:grid; gap:8px; }
+  .chosenRow { display:grid; grid-template-columns:120px 1fr auto; gap:12px; align-items:center; background:var(--card); border-radius:10px; padding:8px; }
+  .chosenRow img { width:120px; height:80px; object-fit:cover; border-radius:6px; background:#0c0e12; }
+  .chosenRow .ttl { font-weight:700; margin-bottom:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chosenRow .lic { font-size:12px; color:var(--mut); margin-top:4px; }
+  .chosenRow .lic a { color:var(--y); }
+  .addRow { display:flex; gap:8px; margin-top:10px; }
+  .addRow input { flex:1; }
+  .pal { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px 14px; }
+  .pal label { font-weight:700; }
+  a { color:var(--y); }
   #gate { position:fixed; inset:0; z-index:99; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:20px; }
-  #gate form { background:#fff; border:1px solid var(--line); border-radius:10px; padding:22px; width:min(360px,100%); }
-  #gate h2 { font-size:17px; margin:0 0 12px; }
-  #gate input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:7px; font:inherit; }
-  #gate button { margin-top:10px; width:100%; padding:9px; border:0; border-radius:7px; background:var(--acc); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
-  #gate .err { color:var(--acc); font-size:13px; min-height:18px; margin-top:6px; }
+  #gate form { background:var(--box); border:1px solid var(--line); border-top:4px solid var(--y); border-radius:12px; padding:22px; width:min(360px,100%); }
+  #gate h2 { font-size:20px; margin:0 0 12px; }
+  #gate input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; color:var(--txt); background:var(--in); }
+  #gate button { margin-top:10px; width:100%; }
+  #gate .err { min-height:18px; margin-top:6px; }
+  @media (max-width:640px) { .grid { grid-template-columns:1fr; } .chosenRow { grid-template-columns:90px 1fr; } .chosenRow button { grid-column:1 / -1; } }
 </style>
 </head>
 <body>
 <div id="gate"><form id="gateForm" autocomplete="off">
   <h2>Acceso restringido</h2>
   <input type="password" id="gatePass" placeholder="Contraseña" aria-label="Contraseña">
-  <button type="submit">Entrar</button>
+  <button class="primary" type="submit">Entrar</button>
   <div class="err" id="gateErr"></div>
 </form></div>
 <script>
 (async () => {
   const HASH = '1000eb3a53f2b2d7713cfb5370bad00f273404304175ff354f89edf7df08585e';
   const gate = document.getElementById('gate');
-  const ok = sessionStorage.getItem('circ-gate') === HASH;
-  if (ok) { gate.remove(); return; }
+  if (sessionStorage.getItem('circ-gate') === HASH) { gate.remove(); return; }
   document.getElementById('gateForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const buf = new TextEncoder().encode(document.getElementById('gatePass').value);
@@ -99,24 +133,42 @@
 </section>
 
 <section>
-  <h2>2. Plano oficial</h2>
-  <p class="hint">Es el trazado de referencia. Se guarda con la ficha.</p>
-  <div class="plan" id="plan"><span class="hint">Sin plano todavía</span></div>
-</section>
-
-<section>
-  <h2>3. Boceto y fotos</h2>
-  <p class="hint">Opcional. Sube el boceto anotado y las fotos de referencia. Se incluyen en el paquete.</p>
-  <div class="grid">
-    <div class="full"><label>Boceto anotado</label><input type="file" id="sketch" accept="image/*"></div>
-    <div class="full"><label>Fotos de referencia</label><input type="file" id="photos" accept="image/*" multiple></div>
-    <div class="full"><label>Qué muestra cada foto</label><textarea id="fotosDesc" placeholder="Foto 1: vista aérea del paddock…"></textarea></div>
-    <div class="full"><div class="thumbs" id="thumbs"></div></div>
+  <h2>2. Plano y boceto</h2>
+  <p class="hint">El plano oficial aparece debajo del lienzo. Pinta encima con los colores de la leyenda. Sin plano puedes dibujar sobre un lienzo en blanco.</p>
+  <div class="stage" id="stage">
+    <img id="planImg" alt="Plano oficial" hidden>
+    <canvas id="paint" width="1600" height="1000"></canvas>
+    <div class="empty" id="empty">Pega el enlace de IAME para cargar el plano, o dibuja sobre el lienzo en blanco.</div>
   </div>
+  <div class="toolbar">
+    <button id="toolPen" class="on">Pincel</button>
+    <button id="toolEraser">Goma</button>
+    <label style="display:flex;align-items:center;gap:8px;margin:0">Grosor <input type="range" id="size" min="4" max="80" value="14"></label>
+    <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="showPlan" checked style="width:auto"> Ver plano</label>
+    <button id="undo">Deshacer</button>
+    <button id="clear">Borrar todo</button>
+  </div>
+  <div class="legend" id="legend"></div>
+  <img id="sketchPrev" alt="Vista previa del boceto">
 </section>
 
 <section>
-  <h2>4. Adaptación</h2>
+  <h2>3. Fotos de referencia</h2>
+  <p class="hint">Busca con el nombre, la localidad y el país. Marca las que mejor representen la ambientación real y describe cada una.</p>
+  <div class="row">
+    <button id="searchPhotos">Buscar fotos</button>
+    <span class="pill" id="photoStatus"></span>
+  </div>
+  <div class="results" id="results"></div>
+  <div class="addRow">
+    <input type="url" id="manualUrl" placeholder="o pega el enlace directo de una imagen (https://…)">
+    <button id="addUrl">Añadir</button>
+  </div>
+  <div class="chosen" id="chosen"></div>
+</section>
+
+<section>
+  <h2>4. Adaptación y paleta</h2>
   <p class="hint">Valores del manual (anexo A). Cámbialos solo si lo anotas en notas.</p>
   <div class="grid">
     <div><label>Longitud objetivo (m)</label><input type="number" id="target" value="920"></div>
@@ -133,7 +185,7 @@
     <div class="full"><label>Contenedores, carpas, aparcamiento</label><textarea id="extras"></textarea></div>
     <div class="full"><label>Notas</label><textarea id="notas"></textarea></div>
   </div>
-  <h2 style="margin-top:14px">Paleta</h2>
+  <h2 style="font-size:17px;margin:16px 0 10px">Paleta de la escena</h2>
   <div class="pal">
     <div><label>Cielo (arriba)</label><input type="color" id="c_skyTop" value="#6fb8e8"></div>
     <div><label>Cielo (horizonte)</label><input type="color" id="c_skyHor" value="#e6f4ff"></div>
@@ -149,7 +201,7 @@
 
 <section>
   <h2>5. Paquete</h2>
-  <p class="hint">Descarga el paquete (JSON con todo: ficha, plano, boceto y fotos) y mándamelo en el chat.</p>
+  <p class="hint">Genera el paquete (ficha, plano, boceto y fotos elegidas) y descárgalo o guárdalo en la base.</p>
   <div class="row">
     <button class="primary" id="pack" disabled>Generar paquete</button>
     <button id="dl" disabled>Descargar .json</button>
@@ -166,34 +218,108 @@ const $ = (id) => document.getElementById(id);
 const CFG = (window.DRIFT_CONFIG || {});
 const SB = CFG.supabaseUrl, SBKEY = CFG.supabaseKey, BUCKET = 'circuit-assets';
 const slug = (t) => String(t || 'circuito').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'circuito';
-const safeName = (n) => n.replace(/[^\w.-]+/g, '_');
 const dataURLtoBlob = (d) => { const [h, b] = d.split(','); const mime = h.match(/:(.*?);/)[1]; const bin = atob(b); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime }); };
 async function uploadAsset(path, blob) {
   const r = await fetch(SB + '/storage/v1/object/' + BUCKET + '/' + path, { method: 'POST', headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }, body: blob });
   if (!r.ok) throw new Error('subida ' + path + ': ' + r.status + ' ' + (await r.text()).slice(0, 160));
   return path;
 }
-async function saveRecord() {
-  if (!lastPkg) return;
-  $('save').disabled = true; $('msg').textContent = 'Guardando…'; setErr('');
-  try {
-    const base = slug(lastPkg.identidad.nombre) + '-' + Date.now();
-    const images = [];
-    if (S.sketch) images.push({ tipo: 'boceto', nombre: S.sketch.name, path: await uploadAsset(base + '/boceto-' + safeName(S.sketch.name), dataURLtoBlob(S.sketch.dataURL)) });
-    for (let i = 0; i < S.photos.length; i++) { const p = S.photos[i]; images.push({ tipo: 'foto', nombre: p.name, descripcion: lastPkg.fotos[i].descripcion, path: await uploadAsset(base + '/foto-' + (i + 1) + '-' + safeName(p.name), dataURLtoBlob(p.dataURL)) }); }
-    // el registro guarda rutas de las imágenes, no las imágenes en base64
-    const data = { ...lastPkg, boceto: S.sketch ? { nombre: S.sketch.name } : null, fotos: lastPkg.fotos.map((f) => ({ nombre: f.name, descripcion: f.descripcion })) };
-    const r = await fetch(SB + '/rest/v1/circuit_fichas', { method: 'POST', headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ iame_url: S.ficha ? S.ficha.fuente : null, iame_id: S.ficha ? S.ficha.iame_id : null, data, svg: S.svg, images }) });
-    if (!r.ok) throw new Error('base de datos: ' + r.status + ' ' + (await r.text()).slice(0, 160));
-    $('msg').textContent = 'Guardado en la base';
-  } catch (e) { $('msg').textContent = 'Error'; setErr(e.message); }
-  finally { $('save').disabled = false; }
-}
-$('save').addEventListener('click', saveRecord);
-const S = { ficha: null, svg: null, sketch: null, photos: [] };
+
+const PAL = [
+  { name: 'Salida / meta', hex: '#000000' },
+  { name: 'Árbol grande', hex: '#1f5d2a' },
+  { name: 'Árbol normal', hex: '#3fa34d' },
+  { name: 'Arbusto', hex: '#9ad17a' },
+  { name: 'Edificio alto', hex: '#1d3a7a' },
+  { name: 'Edificio normal', hex: '#3f73d6' },
+  { name: 'Agua', hex: '#8ec9f2' },
+  { name: 'Carretera no jugable', hex: '#8a8f99' },
+];
+const S = { ficha: null, svg: null, planImg: null, photos: [], results: [], sketch: null };
 const setErr = (t) => { $('err').textContent = t || ''; };
 const setStatus = (t, ok) => { const p = $('status'); p.textContent = t; p.className = 'pill ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); };
 
+/* ---------- lienzo ---------- */
+const W = 1600;
+const pc = $('paint'), px = pc.getContext('2d');
+let cur = PAL[0].hex, size = 14, tool = 'pen', drawing = false, last = null;
+const undoStack = [];
+function setStageSize(w, h) {
+  const H = Math.round(W * h / w);
+  pc.width = W; pc.height = H;
+  $('stage').style.aspectRatio = W + ' / ' + H;
+  undoStack.length = 0;
+}
+setStageSize(1600, 1000);
+const pos = (e) => { const r = pc.getBoundingClientRect(); return { x: (e.clientX - r.left) * pc.width / r.width, y: (e.clientY - r.top) * pc.height / r.height }; };
+function style() {
+  px.lineCap = 'round'; px.lineJoin = 'round'; px.lineWidth = size;
+  px.strokeStyle = cur; px.fillStyle = cur;
+  px.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+}
+function pushUndo() { undoStack.push(px.getImageData(0, 0, pc.width, pc.height)); if (undoStack.length > 20) undoStack.shift(); }
+pc.addEventListener('pointerdown', (e) => {
+  pushUndo(); drawing = true; pc.setPointerCapture(e.pointerId);
+  last = pos(e); style();
+  px.beginPath(); px.arc(last.x, last.y, size / 2, 0, Math.PI * 2); px.fill();
+});
+pc.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  const p = pos(e); style();
+  px.beginPath(); px.moveTo(last.x, last.y); px.lineTo(p.x, p.y); px.stroke();
+  last = p;
+});
+const endStroke = () => { drawing = false; last = null; };
+pc.addEventListener('pointerup', endStroke);
+pc.addEventListener('pointercancel', endStroke);
+function setTool(t) {
+  tool = t;
+  $('toolPen').classList.toggle('on', t === 'pen');
+  $('toolEraser').classList.toggle('on', t === 'eraser');
+}
+$('toolPen').addEventListener('click', () => setTool('pen'));
+$('toolEraser').addEventListener('click', () => setTool('eraser'));
+$('size').addEventListener('input', (e) => { size = Number(e.target.value); });
+$('undo').addEventListener('click', () => { const prev = undoStack.pop(); if (prev) px.putImageData(prev, 0, 0); });
+$('clear').addEventListener('click', () => { pushUndo(); px.clearRect(0, 0, pc.width, pc.height); });
+$('showPlan').addEventListener('change', (e) => { $('planImg').style.opacity = e.target.checked ? '1' : '0'; });
+
+const legend = $('legend');
+PAL.forEach((c, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = i === 0 ? 'on' : '';
+  const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = c.hex;
+  b.appendChild(sw); b.appendChild(document.createTextNode(c.name));
+  b.addEventListener('click', () => {
+    cur = c.hex; setTool('pen');
+    legend.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  legend.appendChild(b);
+});
+
+async function loadPlan(url) {
+  const r = await fetch('/api/iame?svg=' + encodeURIComponent(url));
+  if (!r.ok) throw new Error('plano ' + r.status);
+  S.svg = await r.text();
+  const vb = S.svg.match(/viewBox="([-\d.\s,]+)"/);
+  let w = 1000, h = 700;
+  if (vb) { const n = vb[1].trim().split(/[\s,]+/).map(Number); if (n[2] > 0 && n[3] > 0) { w = n[2]; h = n[3]; } }
+  const src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(S.svg)));
+  S.planImg = new Image(); S.planImg.src = src;
+  await S.planImg.decode().catch(() => {});
+  $('planImg').src = src; $('planImg').hidden = false; $('empty').hidden = true;
+  setStageSize(w, h);
+}
+function composeSketch() {
+  const c = document.createElement('canvas'); c.width = pc.width; c.height = pc.height;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+  if (S.planImg) { try { x.drawImage(S.planImg, 0, 0, c.width, c.height); } catch (e) { /* plano no dibujable: solo pintura */ } }
+  x.drawImage(pc, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+/* ---------- ficha ---------- */
 async function readFicha() {
   const link = $('link').value.trim();
   setErr(''); if (!link) return setErr('Pega un enlace de IAME.');
@@ -206,6 +332,7 @@ async function readFicha() {
     setStatus('Ficha leída', true);
     if (j.plano_svg_url) await loadPlan(j.plano_svg_url);
     $('pack').disabled = false;
+    searchPhotos();
   } catch (e) { setStatus('Error', false); setErr(e.message); }
 }
 function fillFicha(f) {
@@ -215,35 +342,84 @@ function fillFicha(f) {
   set('coords', f.coordenadas); set('descripcion', f.descripcion); set('web', f.web); set('fuente', f.fuente);
   set('bandera', ({ Spain: 'es', Italy: 'it', Belgium: 'be', France: 'fr', Germany: 'de', Portugal: 'pt', Sweden: 'se', Chile: 'cl', Taiwan: 'tw', Bahrain: 'bh', 'United Kingdom': 'gb', 'Czech Republic': 'cz', 'United Arab Emirates': 'ae' })[f.pais] || '');
 }
-async function loadPlan(url) {
+
+/* ---------- fotos ---------- */
+async function searchPhotos() {
+  const q = [$('nombre').value, $('localidad').value, $('pais').value].map((s) => s.trim()).filter(Boolean).join(' ');
+  if (!q) return setErr('Lee primero la ficha o escribe nombre, localidad y país.');
+  $('photoStatus').textContent = 'Buscando…';
   try {
-    const r = await fetch('/api/iame?svg=' + encodeURIComponent(url));
-    if (!r.ok) throw new Error('plano ' + r.status);
-    S.svg = await r.text();
-    const b64 = btoa(unescape(encodeURIComponent(S.svg)));
-    $('plan').innerHTML = '<img alt="Plano oficial" src="data:image/svg+xml;base64,' + b64 + '">';
-  } catch (e) { setErr('No se pudo cargar el plano: ' + e.message); }
+    const r = await fetch('/api/iame?photos=' + encodeURIComponent(q));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Error');
+    S.results = j.resultados || [];
+    renderResults();
+    $('photoStatus').textContent = S.results.length + ' resultados para «' + q + '»';
+  } catch (e) { $('photoStatus').textContent = ''; setErr('Búsqueda de fotos: ' + e.message); }
 }
-const toDataURL = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-$('sketch').addEventListener('change', async (e) => { const f = e.target.files[0]; S.sketch = f ? { name: f.name, dataURL: await toDataURL(f) } : null; renderThumbs(); });
-$('photos').addEventListener('change', async (e) => { S.photos = []; for (const f of e.target.files) S.photos.push({ name: f.name, dataURL: await toDataURL(f) }); renderThumbs(); });
-function renderThumbs() {
-  const box = $('thumbs'); box.innerHTML = '';
-  if (S.sketch) { const i = new Image(); i.src = S.sketch.dataURL; i.title = 'Boceto'; box.appendChild(i); }
-  for (const p of S.photos) { const i = new Image(); i.src = p.dataURL; i.title = p.name; box.appendChild(i); }
+function renderResults() {
+  const g = $('results'); g.innerHTML = '';
+  for (const it of S.results) {
+    const card = document.createElement('button');
+    card.type = 'button'; card.className = 'ph'; card.dataset.url = it.url;
+    const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.src = it.thumb;
+    const cap = document.createElement('span'); cap.className = 'cap';
+    cap.textContent = (it.license || 'licencia no indicada') + (it.author ? ' · ' + it.author : '');
+    card.appendChild(img); card.appendChild(cap);
+    card.addEventListener('click', () => togglePhoto(it));
+    g.appendChild(card);
+  }
+  markSelected();
 }
+function togglePhoto(it) {
+  const i = S.photos.findIndex((p) => p.url === it.url);
+  if (i >= 0) S.photos.splice(i, 1);
+  else S.photos.push({ ...it, descripcion: '' });
+  renderChosen(); markSelected();
+}
+function markSelected() {
+  document.querySelectorAll('#results .ph').forEach((c) => c.classList.toggle('sel', S.photos.some((p) => p.url === c.dataset.url)));
+}
+function renderChosen() {
+  const box = $('chosen'); box.innerHTML = '';
+  S.photos.forEach((p) => {
+    const row = document.createElement('div'); row.className = 'chosenRow';
+    const img = document.createElement('img'); img.alt = ''; img.src = p.thumb || p.url;
+    const mid = document.createElement('div');
+    const ttl = document.createElement('div'); ttl.className = 'ttl'; ttl.textContent = p.title || p.url;
+    const desc = document.createElement('input'); desc.type = 'text'; desc.placeholder = 'Qué muestra (p. ej. vista aérea de la recta principal)'; desc.value = p.descripcion || '';
+    desc.addEventListener('input', () => { p.descripcion = desc.value; });
+    const lic = document.createElement('div'); lic.className = 'lic';
+    lic.textContent = (p.license || 'licencia no indicada') + (p.author ? ' · ' + p.author : '') + ' · ';
+    if (p.page) { const a = document.createElement('a'); a.href = p.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'ver fuente'; lic.appendChild(a); }
+    mid.appendChild(ttl); mid.appendChild(desc); mid.appendChild(lic);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'ghost'; del.textContent = 'Quitar';
+    del.addEventListener('click', () => togglePhoto(p));
+    row.appendChild(img); row.appendChild(mid); row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+$('searchPhotos').addEventListener('click', searchPhotos);
+$('addUrl').addEventListener('click', () => {
+  const u = $('manualUrl').value.trim();
+  if (!/^https:\/\//.test(u)) return setErr('El enlace debe empezar por https://');
+  if (!S.photos.some((p) => p.url === u)) S.photos.push({ title: u, url: u, thumb: u, page: u, license: null, author: null, descripcion: '' });
+  $('manualUrl').value = ''; renderChosen(); markSelected();
+});
+
+/* ---------- paquete ---------- */
 function buildPackage() {
   const v = (id) => $(id).value.trim();
   const num = (id) => { const x = parseFloat($(id).value); return isNaN(x) ? null : x; };
   const colors = {}; for (const k of ['skyTop','skyHor','fog','grass','road','kerb1','kerb2','wall1','wall2']) colors[k] = $('c_' + k).value;
   return {
-    tipo: 'ficha-circuito-real', version: 2, creado: new Date().toISOString(),
+    tipo: 'ficha-circuito-real', version: 3, creado: new Date().toISOString(),
     iame: S.ficha ? { id: S.ficha.iame_id, fuente: S.ficha.fuente, planos: S.ficha.planos } : null,
     identidad: { nombre: v('nombre'), localidad: v('localidad'), pais: v('pais'), bandera: v('bandera').toLowerCase(), coordenadas: v('coords'), direccion: v('direccion'), web: v('web') },
     datos_oficiales: { longitud_m: num('longitud'), sentido: v('sentido'), descripcion: v('descripcion') },
     plano_svg: S.svg,
-    boceto: S.sketch,
-    fotos: S.photos.map((p, i) => ({ ...p, descripcion: (v('fotosDesc').split('\n')[i] || '') })),
+    boceto: S.sketch ? { nombre: 'boceto.png', leyenda: PAL.map((c) => ({ color: c.hex, significado: c.name })), dataURL: S.sketch.dataURL } : null,
+    fotos: S.photos.map((p) => ({ titulo: p.title, url: p.url, pagina: p.page, licencia: p.license, autor: p.author, descripcion: p.descripcion || '' })),
     adaptacion: { longitud_objetivo_m: num('target'), caja_max: v('box'), semianchura_m: num('half'), valla_m: num('wall'), radio_min_m: num('minR'), separacion_min_m: num('sep'), base_y: -0.6, own_terrain: false, saltos_recta_90m: true, peraltes_7deg: true },
     ambientacion: { vegetacion: v('trees'), densidad: v('density'), carretera_no_jugable: v('grey'), neumaticos: v('tyres'), paddock: v('paddock'), extras: v('extras') },
     paleta: colors,
@@ -252,11 +428,31 @@ function buildPackage() {
 }
 let lastPkg = null, lastTxt = '';
 function pack() {
+  S.sketch = { name: 'boceto.png', dataURL: composeSketch() };
+  $('sketchPrev').src = S.sketch.dataURL; $('sketchPrev').classList.add('show');
   lastPkg = buildPackage(); lastTxt = JSON.stringify(lastPkg, null, 2);
-  $('out').value = lastTxt.slice(0, 4000) + (lastTxt.length > 4000 ? '\n… (' + Math.round(lastTxt.length / 1024) + ' KB en total)' : '');
+  const shown = JSON.stringify({ ...lastPkg, boceto: lastPkg.boceto ? { ...lastPkg.boceto, dataURL: '(imagen ' + Math.round(S.sketch.dataURL.length / 1024) + ' KB)' } : null, plano_svg: lastPkg.plano_svg ? '(svg)' : null }, null, 2);
+  $('out').value = shown.slice(0, 4000) + (shown.length > 4000 ? '\n… (' + Math.round(lastTxt.length / 1024) + ' KB en total)' : '');
   $('dl').disabled = false; $('copy').disabled = false; $('save').disabled = !SB;
   $('msg').textContent = Math.round(lastTxt.length / 1024) + ' KB';
 }
+async function saveRecord() {
+  pack();
+  $('save').disabled = true; $('msg').textContent = 'Guardando…'; setErr('');
+  try {
+    const base = slug(lastPkg.identidad.nombre) + '-' + Date.now();
+    const images = [];
+    if (S.sketch) images.push({ tipo: 'boceto', path: await uploadAsset(base + '/boceto.png', dataURLtoBlob(S.sketch.dataURL)) });
+    for (const p of S.photos) images.push({ tipo: 'foto-referencia', url: p.url, pagina: p.page, licencia: p.license, descripcion: p.descripcion || '' });
+    // el registro guarda rutas y enlaces; el boceto va al bucket y las fotos quedan como referencia
+    const data = { ...lastPkg, boceto: S.sketch ? { nombre: 'boceto.png' } : null };
+    const r = await fetch(SB + '/rest/v1/circuit_fichas', { method: 'POST', headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ iame_url: S.ficha ? S.ficha.fuente : null, iame_id: S.ficha ? S.ficha.iame_id : null, data, svg: S.svg, images }) });
+    if (!r.ok) throw new Error('base de datos: ' + r.status + ' ' + (await r.text()).slice(0, 160));
+    $('msg').textContent = 'Guardado en la base';
+  } catch (e) { $('msg').textContent = 'Error'; setErr(e.message); }
+  finally { $('save').disabled = false; }
+}
+$('save').addEventListener('click', saveRecord);
 $('read').addEventListener('click', readFicha);
 $('pack').addEventListener('click', pack);
 $('dl').addEventListener('click', () => {

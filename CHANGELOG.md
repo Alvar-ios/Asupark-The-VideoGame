@@ -4,6 +4,11 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.148
+- Herramienta de circuitos en modo oscuro, con la tipografía y los colores del juego.
+- Boceto dibujado en la propia página sobre el plano oficial, con la leyenda de colores (salida/meta, árboles, arbustos, edificios, agua, carretera no jugable).
+- Búsqueda de fotos de referencia a partir del nombre, la localidad y el país (Wikipedia y Wikimedia Commons), con licencia y enlace a la fuente; también se puede pegar un enlace directo.
+
 ## 0.0.147
 - Corrige la ruta `/creator`: la reescritura apuntaba a un `.html` que `cleanUrls` redirigía, y devolvía 404.
 
