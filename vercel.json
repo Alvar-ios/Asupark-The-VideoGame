@@ -8,7 +8,7 @@
   "rewrites": [
     {
       "source": "/creator",
-      "destination": "/circuitos/index.html"
+      "destination": "/circuitos/"
     }
   ]
 }
