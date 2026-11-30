@@ -4,6 +4,10 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.142
+- Genk (test): ambientación según el boceto del usuario. Bosque de pinos sólo en el perímetro, nunca en el interior del circuito; hierba entre la pista y los árboles; carretera gris no jugable; edificios azules del paddock colocados sobre el trazado real.
+- Los circuitos de prueba y reales ya no flotan: el suelo está a la altura de la pista (antes quedaban 30 m por debajo).
+
 ## 0.0.141
 - Genk (test): ambientación en estilo cartoon. Bosque de pinos altos y frondosos alrededor del circuito, hierba más clara, asfalto gris y pianos rojos y blancos. Paddock con el edificio de boxes rojo y blanco con torre de control, una hilera de contenedores, carpas y aparcamiento.
 
