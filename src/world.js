@@ -291,6 +291,7 @@ function rallyDirtTex() {
 function asphaltTex(th) {
   const key = th.id || 'default';
   if (asphaltCache.has(key)) return asphaltCache.get(key);
+  if (th.roadImage) { const t = new THREE.TextureLoader().load('./assets/tex/' + th.roadImage); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 0.5); t.anisotropy = 8; asphaltCache.set(key, t); return t; }
   if (th.id === 'rally') { const t = rallyDirtTex(); asphaltCache.set(key, t); return t; }
   const size = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d'), im = ctx.createImageData(size, size);
@@ -967,7 +968,7 @@ function roadMesh(tr, th, stride = 1) {
     const hwI = tr.hw ? tr.hw[i] : hw, hwJ = tr.hw ? tr.hw[j] : hw; // semianchura del asfalto (variable en algunos circuitos)
     const brI = !!tr.bridge && cycD(i, tr.bridge.i) < tr.bridge.span, brJ = !!tr.bridge && cycD(j, tr.bridge.i) < tr.bridge.span; // sobre el cruce: laterales verticales de hormigón en vez de talud
     const eoI = brI || th.wallTop || th.ownEdge ? L + 0.35 : L + 2.5 + hi * 1.1, eoJ = brJ || th.wallTop || th.ownEdge ? L + 0.35 : L + 2.5 + hj * 1.1;
-    const KWI = isKart ? 1.4 : Math.min(1.9, L - hwI - 0.2, kerbFit(i, hwI)), KWJ = isKart ? 1.4 : Math.min(1.9, L - hwJ - 0.2, kerbFit(j, hwJ));
+    const KWI = isKart ? 1.4 : Math.min(th.kerbW || 1.9, L - hwI - 0.2, kerbFit(i, hwI)), KWJ = isKart ? 1.4 : Math.min(th.kerbW || 1.9, L - hwJ - 0.2, kerbFit(j, hwJ));
     const GW = tr.rg ? hwI + tr.rg[i] : hwI + KWI + 0.02, GWj = tr.rg ? hwJ + tr.rg[j] : hwJ + KWJ + 0.02;
 
     // br: bajo el tablero del puente los bordes laterales solo bajan 1,4 m (canto del tablero) para dejar libre el paso de la pista inferior
@@ -975,7 +976,7 @@ function roadMesh(tr, th, stride = 1) {
       ? [[-eo, br ? h - 1.4 : 0], [-L, h - 0.04], [-(hw + kwl + 0.02), h - 0.02], [-(hw + kwl), h - 0.02], [-(hw + kwl), h + krL], [-(hw + 0.2), h + krL * 0.9], [-hw, h + 0.005], [-0.22, h], [0.22, h], [hw, h + 0.005], [hw + 0.2, h + krR * 0.9], [hw + kwr, h + krR], [hw + kwr, h - 0.02], [hw + kwr + 0.02, h - 0.02], [L, h - 0.04], [eo, br ? h - 1.4 : 0]][k]
       : [[-eo, br ? h - 1.4 : 0], [-L, h - 0.05], [-gw, h - 0.02], [-(hw + KW), h - 0.02], [-(hw + KW), h + krL], [-(hw + KW * 0.45), h + krL * 0.75], [-hw, h + 0.004], [-0.22, h], [0.22, h], [hw, h + 0.004], [hw + KW * 0.45, h + krR * 0.75], [hw + KW, h + krR], [hw + KW, h - 0.02], [gw, h - 0.02], [L, h - 0.05], [eo, br ? h - 1.4 : 0]][k];
 
-    const sLen = isKart ? 3.2 : 3.0, s2k = (i + effectiveStride) * tr.ds;
+    const sLen = th.kerbLen || (isKart ? 3.2 : 3.0), s2k = (i + effectiveStride) * tr.ds;
     const kv = (th.noKerbs ? 0 : tr.kerb[i]), kvj = (th.noKerbs ? 0 : tr.kerb[j]);
     // karts: el piano interior es el doble de ancho (2,8 m) y el exterior 1,4 m; el ancho sube y baja con el mismo ramp que la altura
     const kwL = (kv, e) => 1.4 + (kv === -1 ? 1.4 * e : 0), kwR = (kv, e) => 1.4 + (kv === 1 ? 1.4 * e : 0);

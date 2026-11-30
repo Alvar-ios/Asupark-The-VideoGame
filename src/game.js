@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeRetro } from './retro.js';
 import { lp, lpBlock } from './loader.js';
 import { ic } from './icons.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -73,6 +74,7 @@ function setShadows(on) {
   if (S.scene) S.scene.traverse((o) => { if (o.isDirectionalLight) o.castShadow = on; if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const retro = makeRetro(renderer); // filtro retro de consola (circuitos con th.retro)
 const BASE_PR = Math.min(window.devicePixelRatio || 1, MOBILE ? 1.75 : 2);
 let pixelRatio = BASE_PR;
 renderer.setPixelRatio(pixelRatio);
@@ -1644,7 +1646,7 @@ function frame(now) {
     updateHud(dt);
   }
   updateWind(performance.now() / 1000); // copas y hojas al viento (también en el menú)
-  renderer.render(S.scene, camera);
+  if (S.th && S.th.retro && S.state !== 'menu') retro.render(S.scene, camera, S.th.retro); else renderer.render(S.scene, camera);
 }
 requestAnimationFrame(frame);
 

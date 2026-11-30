@@ -289,7 +289,7 @@ export const THEMES = {
   ...KART_REAL,
 };
 // clima y luz de la ambientación de los circuitos de karts nuevos (kartvenue-data.js)
-for (const [id, v] of Object.entries(VENUES)) if (THEMES[id]) Object.assign(THEMES[id], v.look);
+for (const [id, v] of Object.entries(VENUES)) if (THEMES[id]) { Object.assign(THEMES[id], v.look); const st = THEMES[id].style; if (st.rampList && st.rampList.length) THEMES[id].style = { ...st, jumpRamps: true, airG: 0.38 }; }
 // relieve de los circuitos de prueba: el trazado sigue un terreno ondulado, con desniveles de 15 a 19 m (kartvenue-relief.js)
 for (const [id, pts] of Object.entries(RELIEF)) if (THEMES[id]) THEMES[id].style = { ...THEMES[id].style, hillPts: pts, hillSmooth: 3 };
 const ALL_THEME_LIST = ['genk', 'fagnes', 'mika-salo', 'puerto', 'mesa', 'olas', 'canon', 'huerta', 'molino', 'bosque', 'faro', 'cala', 'isla', 'lemans', 'lider', 'misty', 'castle', 'lumen', 'pop', 'pruebas', 'monaco', 'spa', 'valle', 'desierto', 'neon', 'nieve', 'prisma', 'amazonas', 'karting', 'asupark', 'madring', 'magarigawa', 'muralla', 'rally', 'palomring', 'italia'];

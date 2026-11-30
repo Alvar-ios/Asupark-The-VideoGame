@@ -12,6 +12,7 @@ fs.mkdirSync('dist/assets', { recursive: true });
 for (const name of fs.readdirSync('src/assets')) if (name.endsWith('.glb.gz')) fs.copyFileSync(`src/assets/${name}`, `dist/assets/${name}`);
 for (const name of ['barlowc-800i.woff2', 'barlow-500.woff2', 'barlow-700.woff2', 'barlow-OFL.txt']) fs.copyFileSync(`src/assets/${name}`, `dist/assets/${name}`);
 fs.cpSync('src/assets/sanciones', 'dist/assets/sanciones', { recursive: true });
+fs.cpSync('src/assets/tex', 'dist/assets/tex', { recursive: true }); // texturas sueltas (asfalto)
 fs.copyFileSync('config.js', 'dist/config.js');
 for (const n of fs.readdirSync('src/pwa')) fs.copyFileSync(`src/pwa/${n}`, `dist/${n}`);
 fs.copyFileSync('src/engine-dsp.js', 'dist/engine-dsp.js');

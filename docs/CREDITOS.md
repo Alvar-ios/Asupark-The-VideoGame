@@ -41,6 +41,8 @@ neumáticos simplificados.
 Licencia CC BY 4.0: hay que citar al autor. Modificado con tools/prep-tracks.mjs: escala, texturas reducidas y geometría
 aligerada.
 
+Desde la v0.0.155, la textura del asfalto de Le Mans (src/assets/tex/asphalt-lemans.jpg, girada y con más contraste) se usa también, teñida, en los circuitos de karts de prueba, Genk, Fagnes y Mika Salo. Misma licencia y mismo autor (Dave Love, CC BY 4.0).
+
 ## Aviso antes de abrir la app al público
 
 La etiqueta CC BY la pone quien sube el archivo y solo vale sobre lo que sea suyo. Estos modelos reproducen

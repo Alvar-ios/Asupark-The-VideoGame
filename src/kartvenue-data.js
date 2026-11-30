@@ -55,3 +55,22 @@ export const VENUES = {
   'mika-salo': { look: L(0x4f7fb8, 0xf4e2c8, 0xe2d8c8, 150, 1200, 0xffd9a8, [-0.75, 0.27, 0.3], 0xdfe8f2, 0x5a6048, 1.4, 2.4, 0x7aa055),
     scene: { sketch: true, relief: 'rolling', hills: 5, cols: [0x7aa055, 0x648a44, 0xb8a878, 0x6f7068], trees: [['birch', 260], ['pine', 260]], features: ['lake'], barrier: [0x1f5fc0, 0xf4f4f4], mount: [0x3f5a48, 0x5f7a6a, 0xe8ecee] } },
 };
+
+// barrera, valla, pianos y asfalto de cada uno (el asfalto es la textura real del de Le Mans, teñida); filtro retro en tres
+const LM = 'asphalt-lemans.jpg', RETRO = { lines: 270, bits: 5, grain: 0.075, burn: 0.38 };
+const EXTRA = {
+  puerto: [{ roadImage: LM, road: 0x8a94c8, kerbLen: 1.5, kerbW: 1.2 }, { barrierType: 'jersey', fenceType: 'debris' }],
+  mesa: [{ roadImage: LM, road: 0xe88a70, kerbLen: 2, kerbs3: [0xffd23a, 0x1a1a1a, 0xe8e8e8], retro: RETRO }, { barrierType: 'tyres', fenceType: 'chain' }],
+  olas: [{ kerbLen: 4, kerbW: 1.6 }, { barrierType: 'foam', fenceType: 'scrim' }],
+  canon: [{ roadImage: LM, road: 0xc4d2e2, kerbLen: 2.5, retro: RETRO }, { barrierType: 'armco', fenceType: 'chain' }],
+  huerta: [{ roadImage: LM, road: 0xdccab4, kerbs3: [0xff8a1f, 0xffffff, 0x2a2a2a], retro: RETRO }, { barrierType: 'tyres', fenceType: 'scrim' }],
+  molino: [{ roadImage: LM, road: 0x6e7884, kerbLen: 3 }, { barrierType: 'armco', fenceType: 'debris' }],
+  bosque: [{ roadImage: LM, road: 0x9aa2aa, kerbLen: 1.2 }, { barrierType: 'jersey', fenceType: 'chain' }],
+  faro: [{ roadImage: LM, road: 0xb8c4d4, kerbLen: 3.5 }, { barrierType: 'foam', fenceType: 'debris' }],
+  cala: [{ roadImage: LM, road: 0xeca088, kerbs3: [0xff7ab0, 0xffffff, 0xff7ab0] }, { barrierType: 'plastic', fenceType: 'scrim' }],
+  isla: [{ roadImage: LM, road: 0x76767a, kerbLen: 2 }, { barrierType: 'tyres', fenceType: 'chain' }],
+  fagnes: [{ roadImage: LM, road: 0xffffff }, { barrierType: 'armco', fenceType: 'chain' }],
+  genk: [{ roadImage: LM, road: 0xffffff }, { barrierType: 'tyres', fenceType: 'scrim' }],
+  'mika-salo': [{ roadImage: LM, road: 0xf2f2f2 }, { barrierType: 'foam', fenceType: 'debris' }],
+};
+for (const [id, [look, scene]] of Object.entries(EXTRA)) { Object.assign(VENUES[id].look, look); Object.assign(VENUES[id].scene, scene); }

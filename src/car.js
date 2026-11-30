@@ -354,7 +354,7 @@ export function stepCar(c, inp, dt, tr, env) {
     }
   } else {
     c.airTime += dt;
-    c.vy -= G * 0.7 * dt; c.y += c.vy * dt; // en el aire el coche «flota» un poco más
+    c.vy -= G * (tr.airG || 0.7) * dt; c.y += c.vy * dt; // en el aire el coche «flota» un poco más (en algunos circuitos, mucho más)
     if (c.y <= hNew && c.vy <= 0) {
       const impact = -c.vy;
       c.y = hNew; c.vy = 0; c.air = false; c.grad = 0;

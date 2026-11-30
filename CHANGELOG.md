@@ -4,6 +4,16 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.155
+- Saltos activos en los circuitos de karts que tienen rampa (Mesa Roja, Olas Doradas, Cañón Azul, Bosque Negro, Isla, Genk y Mika Salo), con gravedad más baja en el aire: vuelos de 40 a 80 m. Las rasantes del relieve no hacen volar.
+- El terreno alrededor sigue el relieve de la pista: las laderas continúan más allá del borde en vez de caer de golpe.
+- Asfalto con la textura real del de Le Mans Karting, teñida según el ambiente de cada circuito.
+- Barreras de cinco tipos (bloques de plástico, muro de neumáticos con la fila de arriba pintada, guardarraíl doble, muro de hormigón con franjas y bloques de espuma) y vallas de tres tipos (malla, valla alta anti-impactos y malla cubierta de lona publicitaria). Pianos con franjas de distinto largo y ancho, y de tres colores en algunos circuitos.
+- Paddock nuevo: boxes con persianas de colores entre pilares de hormigón, planta acristalada con reflejos y luz por dentro de noche, voladizo, máquinas en el tejado, gran logotipo luminoso, pantalla LED que pasa anuncios, torre de control acristalada con baliza, carpas con faldón, camiones de equipo, coches con lunas, fuente, manga de viento y grada cubierta con lona.
+- Marcas inventadas con diseño publicitario moderno (Voltra, Nova Air, Hypergrip, Orbita, Kronos, Rush, Apex, Pulsar y PalomApp) en vallas, lonas, tejado y pantalla.
+- Más animación: copas y hierba que se mecen con el viento, comisarios agitando la bandera, helicóptero de la televisión dando vueltas, fuente y manga de viento.
+- Filtro retro de consola antigua (píxeles, colores reducidos, grano y contraste quemado) de prueba en Mesa Roja, Cañón Azul y Huerta Clara.
+
 ## 0.0.154
 - Los diez circuitos de prueba cambian por completo de aspecto: luz, cielo, clima, colores del entorno, color y textura del asfalto, pianos y barreras.
 - Puerto Viejo: noche de neón, asfalto mojado que refleja y grúas con balizas. Mesa Roja: tormenta de polvo al atardecer, cielo rojo y asfalto rojo. Olas Doradas: hora azul con cielo rosa y violeta, pista de hormigón claro y farolas en la playa. Cañón Azul: invierno, todo nevado, nieve cayendo y asfalto helado.
