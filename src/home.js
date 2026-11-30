@@ -93,12 +93,13 @@ export function initHome(ctx) {
     const c = circuit(trackKey), box = $('kxTrack'), k = garage.current(), key = trackKey;
     box.innerHTML = `<button type="button" class="kx-back" data-a="back">${ic('back')} Volver</button>
       <h2 class="kx-title">${esc(c.name)}</h2><p class="kx-lead">${esc(c.meta)}, ${esc(c.env)}</p>
-      <div class="kx-map">${c.art}</div>
+      <div class="kx-map kx-fly">${c.vid ? `<video src="./assets/flyover/${c.vid}.mp4" poster="./assets/flyover/${c.vid}.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video><span class="kx-onair"><i></i>Vista aérea</span>` : ''}<div class="kx-fly-map">${c.art}</div></div>
       <div class="kx-duo"><div><span>Tu mejor vuelta</span><b>${c.best != null ? fmt(c.best / 1000) : 'Sin tiempo'}</b></div><div><span>Récord</span><b id="kxRec">…</b><small id="kxRecWho"></small></div></div>
       <button type="button" class="kx-kartline" data-a="garage"><img id="kxLineImg" data-noblur alt=""><span><b>${esc(k.name)}</b><small>Dorsal ${garage.num()}</small></span><em>Cambiar</em></button>
       <button type="button" class="kx-cta" data-a="go">Salir a pista</button>
       <p class="kx-lead center">Salida lanzada y vueltas ilimitadas.</p>
       <div id="kxTrackRows" class="kx-rows"></div>`;
+    { const fly = box.querySelector('.kx-fly'), v = fly.querySelector('video'); if (!v) fly.classList.add('novid'); else { v.muted = true; v.onerror = () => fly.classList.add('novid'); v.play().catch(() => {}); } }
     garage.shot(240, 150).then((u) => { const im = $('kxLineImg'); if (im && u) im.src = u; });
     const res = await rows(key); if (trackKey !== key || tab !== 'track') return;
     const first = res.rows[0];

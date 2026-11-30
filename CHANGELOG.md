@@ -4,6 +4,9 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.156
+- Ficha del circuito: en vez del mapa, un vídeo en bucle grabado desde un helicóptero que da la vuelta alrededor del circuito (los 22). El trazado queda pequeño en la esquina. Si el vídeo no carga, vuelve el mapa.
+
 ## 0.0.155
 - Saltos activos en los circuitos de karts que tienen rampa (Mesa Roja, Olas Doradas, Cañón Azul, Bosque Negro, Isla, Genk y Mika Salo), con gravedad más baja en el aire: vuelos de 40 a 80 m. Las rasantes del relieve no hacen volar.
 - El terreno alrededor sigue el relieve de la pista: las laderas continúan más allá del borde en vez de caer de golpe.

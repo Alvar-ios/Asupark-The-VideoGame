@@ -1689,7 +1689,7 @@ const circuitCards = () => tracks.filter((t) => t.key !== 'daily').map((t) => ({
 function circuitInfo(key) {
   const t = trackAt(key); let best = null;
   for (const c of CARS) { const r = store.get('pb.' + t.key + '.' + t.tr.seed + '.' + c.id); if (r && r.lap != null && (best == null || r.lap * 1000 < best)) best = Math.round(r.lap * 1000); }
-  return { key, name: t.name, meta: `${placeOf(t)}, ${Math.round(t.tr.len)} m`, env: envLabel(t), art: trackSvg(t.tr), best };
+  return { key, name: t.name, meta: `${placeOf(t)}, ${Math.round(t.tr.len)} m`, env: envLabel(t), art: trackSvg(t.tr), best, vid: t.th.id };
 }
 async function circuitRows(key) { const res = await getRows(trackAt(key)); return { ...res, rows: rankRows(res.rows, (r) => groupIdOfCar(r.carId) === 'karts') }; }
 function raceCircuit(key) {
@@ -1741,4 +1741,4 @@ initUx({ $, acc }); initUiToggle();
 { const q = new URLSearchParams(location.search).get('add'); if (q) { try { history.replaceState(null, '', location.pathname); } catch (_) {} let pend = q;
   const tryAdd = async () => { if (!pend || !acc.profile || pend.toLowerCase() === (acc.username || '').toLowerCase()) return; const u = pend; pend = null; try { await acc.addFriend(u); toast(`Solicitud enviada a @${u}`); } catch (e) { toast(acc.explain(e)); } };
   setTimeout(() => { if (pend && !acc.profile) toast(`Inicia sesión en tu Perfil para añadir a @${pend}`); }, 2500); acc.onChange(tryAdd); setTimeout(tryAdd, 1500); } }
-window.__dr = { camera, RP, acc, placeCar, renderThumb, showRaceBanner, pointAt, makeGhost, lb, S, sel, tracks, input, startRace, CARS, sound, QUAL, setShadows, boraReady, modelCarReady, loadModelCar };
+window.__dr = { camera, renderer, RP, acc, placeCar, renderThumb, showRaceBanner, pointAt, makeGhost, lb, S, sel, tracks, input, startRace, CARS, sound, QUAL, setShadows, boraReady, modelCarReady, loadModelCar };

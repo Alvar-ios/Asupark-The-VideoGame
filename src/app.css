@@ -99,6 +99,18 @@ html.ui2 #app #dailyCard .dy-go{display:block;position:relative;overflow:hidden;
 .kx-back .ic{width:18px;height:18px}
 .kx-map{height:230px;border:1px solid var(--line);border-radius:14px;background:#0c0e12}
 #app .kx-map svg{width:100%;height:100%;padding:18px}
+/* vuelta en helicóptero alrededor del circuito; el trazado queda pequeño en la esquina, como en la tele */
+.kx-map.kx-fly{position:relative;overflow:hidden;height:auto;aspect-ratio:16/9}
+.kx-fly video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#0c0e12}
+.kx-fly .kx-fly-map{position:absolute;right:8px;bottom:8px;width:27%;height:30%;border-radius:9px;background:rgba(12,14,18,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#app .kx-fly .kx-fly-map svg{padding:7px}
+#app .kx-onair{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:7px;padding:4px 10px 4px 8px;border-radius:7px;background:rgba(12,14,18,.7);font:400 15px/1 var(--fd)!important;color:#fff;text-transform:uppercase}
+.kx-onair i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:kxRec 1.2s steps(2,jump-none) infinite}
+@keyframes kxRec{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.kx-onair i{animation:none}}
+.kx-fly.novid video,.kx-fly.novid .kx-onair{display:none}
+.kx-fly.novid .kx-fly-map{inset:0;width:auto;height:auto;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#app .kx-fly.novid .kx-fly-map svg{padding:18px}
 .kx-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kx-duo>div{display:flex;flex-direction:column;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--box)}
 .kx-duo span,.kx-duo small{color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -254,7 +266,7 @@ body:has(#leagues:not(.hidden)) #app #hmNav .kx-main i{height:30px;margin-top:0;
 /* aviso de la canción: debajo de la cabecera y en una sola línea */
 html.ui2 #songToast{top:calc(var(--kx-hdr) + 8px);width:max-content;max-width:calc(100% - 28px);align-items:center;white-space:nowrap;overflow:hidden}
 html.ui2 #songToast b{overflow:hidden;text-overflow:ellipsis;min-width:0}
-@media (max-height:500px){#app #dailyCard .kx-art{height:92px}#app #dailyCard .kx-d h2{font-size:30px!important}.kx-map{height:160px}.kx-stage{height:190px}}
+@media (max-height:500px){#app #dailyCard .kx-art{height:92px}#app #dailyCard .kx-d h2{font-size:30px!important}.kx-map{height:160px}.kx-map.kx-fly{height:200px;aspect-ratio:auto}.kx-stage{height:190px}}
 
 /* Android: una regla antigua (*{touch-action:none}) bloquea los gestos en toda la página; aquí se devuelven.
    Sin esto no se podía bajar con el dedo en ninguna pestaña (iPhone no aplica la regla igual). */
