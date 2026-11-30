@@ -286,7 +286,7 @@ export const THEMES = {
   ...KART_TESTS,
   ...KART_REAL,
 };
-const ALL_THEME_LIST = ['genk', 'fagnes', 'puerto', 'mesa', 'olas', 'canon', 'huerta', 'molino', 'bosque', 'faro', 'cala', 'isla', 'lemans', 'lider', 'misty', 'castle', 'lumen', 'pop', 'pruebas', 'monaco', 'spa', 'valle', 'desierto', 'neon', 'nieve', 'prisma', 'amazonas', 'karting', 'asupark', 'madring', 'magarigawa', 'muralla', 'rally', 'palomring', 'italia'];
+const ALL_THEME_LIST = ['genk', 'fagnes', 'mika-salo', 'puerto', 'mesa', 'olas', 'canon', 'huerta', 'molino', 'bosque', 'faro', 'cala', 'isla', 'lemans', 'lider', 'misty', 'castle', 'lumen', 'pop', 'pruebas', 'monaco', 'spa', 'valle', 'desierto', 'neon', 'nieve', 'prisma', 'amazonas', 'karting', 'asupark', 'madring', 'magarigawa', 'muralla', 'rally', 'palomring', 'italia'];
 // solo circuitos visibles (ver src/visible.js)
 export const THEME_LIST = ALL_THEME_LIST.filter(isVisibleTrack);
 const DAILY_THEMES = ['valle', 'desierto', 'neon', 'nieve'];
