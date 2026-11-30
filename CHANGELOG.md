@@ -4,6 +4,10 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.144 (rama herramienta-circuitos)
+- Herramienta de circuitos reales en `/circuitos/`: pegas el enlace de IAME (tracks_dett.php?id=N) y rellena nombre, localidad, país, longitud, sentido, dirección, web, descripción y el plano oficial. Sube el boceto y las fotos y descarga un paquete JSON.
+- Función `api/iame.js` (Vercel): lee la ficha de IAME y sirve el plano SVG, solo para dominios de IAME.
+
 ## 0.0.143
 - Herramientas para circuitos reales en `tools/karts-real/` (lectura de SVG, escalado, registro de bocetos) y la ficha de creación en `docs/FICHA_CIRCUITO_REAL.md`.
 

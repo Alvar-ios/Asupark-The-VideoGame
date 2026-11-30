@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herramienta de circuitos reales</title>
+<style>
+  :root { --ink:#1d2330; --mut:#6b7280; --line:#d9dde5; --acc:#d62c22; --bg:#f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 20px; position:sticky; top:0; z-index:2; }
+  header h1 { font-size:18px; margin:0 0 8px; }
+  main { max-width:960px; margin:0 auto; padding:18px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:14px; }
+  section h2 { font-size:16px; margin:0 0 6px; }
+  .hint { color:var(--mut); font-size:13px; margin:0 0 10px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+  .full { grid-column:1 / -1; }
+  label { display:block; font-size:13px; font-weight:600; margin-bottom:3px; }
+  label small { font-weight:400; color:var(--mut); }
+  input[type=text], input[type=number], select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
+  textarea { min-height:60px; resize:vertical; }
+  input[type=color] { width:48px; height:32px; border:1px solid var(--line); border-radius:6px; background:#fff; padding:2px; }
+  .pal { display:grid; grid-template-columns:repeat(3,1fr); gap:8px 12px; }
+  .pal div { display:flex; flex-direction:column; gap:3px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button { font:inherit; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; }
+  .pill { font-size:12px; padding:3px 9px; border-radius:99px; background:#eef1f6; color:var(--mut); }
+  .pill.ok { background:#e5f6ea; color:#1f7a3a; }
+  .pill.bad { background:#fde8e6; color:#a2261c; }
+  .plan { background:#fff; border:1px dashed var(--line); border-radius:8px; min-height:200px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .plan img { max-width:100%; max-height:360px; }
+  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .thumbs img { width:110px; height:80px; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
+  .err { color:#a2261c; font-size:13px; margin-top:6px; }
+  textarea.out { width:100%; min-height:200px; font:12px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  @media (max-width:640px){ .grid, .pal { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Herramienta de circuitos reales</h1>
+  <div class="row">
+    <input type="text" id="link" placeholder="https://www.iame-motorsport.com/tracks_dett.php?id=101" style="flex:1;min-width:260px">
+    <button class="primary" id="read">Leer ficha</button>
+    <span class="pill" id="status">Pega el enlace de IAME</span>
+  </div>
+  <div class="err" id="err"></div>
+</header>
+<main>
+
+<section>
+  <h2>1. Datos de IAME</h2>
+  <p class="hint">Se rellenan solos con el enlace. Revisa y corrige lo que haga falta.</p>
+  <div class="grid">
+    <div><label>Nombre</label><input type="text" id="nombre"></div>
+    <div><label>Localidad</label><input type="text" id="localidad"></div>
+    <div><label>País</label><input type="text" id="pais"></div>
+    <div><label>Código de bandera <small>(ISO 2)</small></label><input type="text" id="bandera" maxlength="2"></div>
+    <div><label>Longitud oficial (m)</label><input type="number" id="longitud"></div>
+    <div><label>Sentido</label><select id="sentido"><option value="">—</option><option>horario</option><option>antihorario</option></select></div>
+    <div><label>Dirección</label><input type="text" id="direccion"></div>
+    <div><label>Coordenadas <small>(lat, lon)</small></label><input type="text" id="coords"></div>
+    <div class="full"><label>Descripción oficial</label><textarea id="descripcion"></textarea></div>
+    <div class="full"><label>Web del circuito</label><input type="text" id="web"></div>
+    <div class="full"><label>Enlace de la ficha</label><input type="text" id="fuente" readonly></div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Plano oficial</h2>
+  <p class="hint">Es el trazado de referencia. Se guarda con la ficha.</p>
+  <div class="plan" id="plan"><span class="hint">Sin plano todavía</span></div>
+</section>
+
+<section>
+  <h2>3. Boceto y fotos</h2>
+  <p class="hint">Opcional. Sube el boceto anotado y las fotos de referencia. Se incluyen en el paquete.</p>
+  <div class="grid">
+    <div class="full"><label>Boceto anotado</label><input type="file" id="sketch" accept="image/*"></div>
+    <div class="full"><label>Fotos de referencia</label><input type="file" id="photos" accept="image/*" multiple></div>
+    <div class="full"><label>Qué muestra cada foto</label><textarea id="fotosDesc" placeholder="Foto 1: vista aérea del paddock…"></textarea></div>
+    <div class="full"><div class="thumbs" id="thumbs"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>4. Adaptación</h2>
+  <p class="hint">Valores del manual (anexo A). Cámbialos solo si lo anotas en notas.</p>
+  <div class="grid">
+    <div><label>Longitud objetivo (m)</label><input type="number" id="target" value="920"></div>
+    <div><label>Caja máxima (m)</label><input type="text" id="box" value="215 x 135"></div>
+    <div><label>Semianchura (m)</label><input type="number" step="0.1" id="half" value="3.4"></div>
+    <div><label>Valla (m)</label><input type="number" step="0.1" id="wall" value="6.5"></div>
+    <div><label>Radio mínimo (m)</label><input type="number" step="0.5" id="minR" value="5"></div>
+    <div><label>Separación mínima (m)</label><input type="number" step="0.5" id="sep" value="10"></div>
+    <div><label>Vegetación perimetral</label><select id="trees"><option>pinos altos</option><option>frondosos</option><option>robles</option><option>palmeras</option><option>ninguna</option></select></div>
+    <div><label>Densidad</label><select id="density"><option>baja</option><option selected>media</option><option>alta</option></select></div>
+    <div><label>Carretera no jugable</label><select id="grey"><option value="none">no hay</option><option value="same">mismo nivel y textura, cortada por bordillo</option><option value="other">otra</option></select></div>
+    <div><label>Neumáticos de guardarraíl</label><select id="tyres"><option value="curves">solo en curvas cerradas</option><option value="all">todo el trazado</option><option value="none">ninguno</option></select></div>
+    <div class="full"><label>Paddock y edificios</label><textarea id="paddock"></textarea></div>
+    <div class="full"><label>Contenedores, carpas, aparcamiento</label><textarea id="extras"></textarea></div>
+    <div class="full"><label>Notas</label><textarea id="notas"></textarea></div>
+  </div>
+  <h2 style="margin-top:14px">Paleta</h2>
+  <div class="pal">
+    <div><label>Cielo (arriba)</label><input type="color" id="c_skyTop" value="#6fb8e8"></div>
+    <div><label>Cielo (horizonte)</label><input type="color" id="c_skyHor" value="#e6f4ff"></div>
+    <div><label>Niebla</label><input type="color" id="c_fog" value="#dfeef8"></div>
+    <div><label>Hierba</label><input type="color" id="c_grass" value="#8cc063"></div>
+    <div><label>Asfalto</label><input type="color" id="c_road" value="#4b4e57"></div>
+    <div><label>Pianos 1</label><input type="color" id="c_kerb1" value="#d62c22"></div>
+    <div><label>Pianos 2</label><input type="color" id="c_kerb2" value="#f5f5f5"></div>
+    <div><label>Vallas 1</label><input type="color" id="c_wall1" value="#f5f5f5"></div>
+    <div><label>Vallas 2</label><input type="color" id="c_wall2" value="#d62c22"></div>
+  </div>
+</section>
+
+<section>
+  <h2>5. Paquete</h2>
+  <p class="hint">Descarga el paquete (JSON con todo: ficha, plano, boceto y fotos) y mándamelo en el chat.</p>
+  <div class="row">
+    <button class="primary" id="pack" disabled>Generar paquete</button>
+    <button id="dl" disabled>Descargar .json</button>
+    <button id="copy" disabled>Copiar</button>
+    <span class="pill" id="msg"></span>
+  </div>
+  <textarea class="out" id="out" readonly placeholder="El paquete aparece aquí"></textarea>
+</section>
+
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const S = { ficha: null, svg: null, sketch: null, photos: [] };
+const setErr = (t) => { $('err').textContent = t || ''; };
+const setStatus = (t, ok) => { const p = $('status'); p.textContent = t; p.className = 'pill ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); };
+
+async function readFicha() {
+  const link = $('link').value.trim();
+  setErr(''); if (!link) return setErr('Pega un enlace de IAME.');
+  setStatus('Leyendo IAME…');
+  try {
+    const r = await fetch('/api/iame?page=' + encodeURIComponent(link));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Error');
+    S.ficha = j; fillFicha(j);
+    setStatus('Ficha leída', true);
+    if (j.plano_svg_url) await loadPlan(j.plano_svg_url);
+    $('pack').disabled = false;
+  } catch (e) { setStatus('Error', false); setErr(e.message); }
+}
+function fillFicha(f) {
+  const set = (id, v) => { $(id).value = v ?? ''; };
+  set('nombre', f.nombre); set('localidad', f.localidad); set('pais', f.pais); set('longitud', f.longitud_m);
+  set('sentido', f.sentido === 'horario' || f.sentido === 'antihorario' ? f.sentido : ''); set('direccion', f.direccion);
+  set('coords', f.coordenadas); set('descripcion', f.descripcion); set('web', f.web); set('fuente', f.fuente);
+  set('bandera', ({ Spain: 'es', Italy: 'it', Belgium: 'be', France: 'fr', Germany: 'de', Portugal: 'pt', Sweden: 'se', Chile: 'cl', Taiwan: 'tw', Bahrain: 'bh', 'United Kingdom': 'gb', 'Czech Republic': 'cz', 'United Arab Emirates': 'ae' })[f.pais] || '');
+}
+async function loadPlan(url) {
+  try {
+    const r = await fetch('/api/iame?svg=' + encodeURIComponent(url));
+    if (!r.ok) throw new Error('plano ' + r.status);
+    S.svg = await r.text();
+    const b64 = btoa(unescape(encodeURIComponent(S.svg)));
+    $('plan').innerHTML = '<img alt="Plano oficial" src="data:image/svg+xml;base64,' + b64 + '">';
+  } catch (e) { setErr('No se pudo cargar el plano: ' + e.message); }
+}
+const toDataURL = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+$('sketch').addEventListener('change', async (e) => { const f = e.target.files[0]; S.sketch = f ? { name: f.name, dataURL: await toDataURL(f) } : null; renderThumbs(); });
+$('photos').addEventListener('change', async (e) => { S.photos = []; for (const f of e.target.files) S.photos.push({ name: f.name, dataURL: await toDataURL(f) }); renderThumbs(); });
+function renderThumbs() {
+  const box = $('thumbs'); box.innerHTML = '';
+  if (S.sketch) { const i = new Image(); i.src = S.sketch.dataURL; i.title = 'Boceto'; box.appendChild(i); }
+  for (const p of S.photos) { const i = new Image(); i.src = p.dataURL; i.title = p.name; box.appendChild(i); }
+}
+function buildPackage() {
+  const v = (id) => $(id).value.trim();
+  const num = (id) => { const x = parseFloat($(id).value); return isNaN(x) ? null : x; };
+  const colors = {}; for (const k of ['skyTop','skyHor','fog','grass','road','kerb1','kerb2','wall1','wall2']) colors[k] = $('c_' + k).value;
+  return {
+    tipo: 'ficha-circuito-real', version: 2, creado: new Date().toISOString(),
+    iame: S.ficha ? { id: S.ficha.iame_id, fuente: S.ficha.fuente, planos: S.ficha.planos } : null,
+    identidad: { nombre: v('nombre'), localidad: v('localidad'), pais: v('pais'), bandera: v('bandera').toLowerCase(), coordenadas: v('coords'), direccion: v('direccion'), web: v('web') },
+    datos_oficiales: { longitud_m: num('longitud'), sentido: v('sentido'), descripcion: v('descripcion') },
+    plano_svg: S.svg,
+    boceto: S.sketch,
+    fotos: S.photos.map((p, i) => ({ ...p, descripcion: (v('fotosDesc').split('\n')[i] || '') })),
+    adaptacion: { longitud_objetivo_m: num('target'), caja_max: v('box'), semianchura_m: num('half'), valla_m: num('wall'), radio_min_m: num('minR'), separacion_min_m: num('sep'), base_y: -0.6, own_terrain: false, saltos_recta_90m: true, peraltes_7deg: true },
+    ambientacion: { vegetacion: v('trees'), densidad: v('density'), carretera_no_jugable: v('grey'), neumaticos: v('tyres'), paddock: v('paddock'), extras: v('extras') },
+    paleta: colors,
+    notas: v('notas'),
+  };
+}
+let lastPkg = null, lastTxt = '';
+function pack() {
+  lastPkg = buildPackage(); lastTxt = JSON.stringify(lastPkg, null, 2);
+  $('out').value = lastTxt.slice(0, 4000) + (lastTxt.length > 4000 ? '\n… (' + Math.round(lastTxt.length / 1024) + ' KB en total)' : '');
+  $('dl').disabled = false; $('copy').disabled = false;
+  $('msg').textContent = Math.round(lastTxt.length / 1024) + ' KB';
+}
+$('read').addEventListener('click', readFicha);
+$('pack').addEventListener('click', pack);
+$('dl').addEventListener('click', () => {
+  const blob = new Blob([lastTxt], { type: 'application/json' }); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = ((lastPkg.identidad.nombre || 'circuito').toLowerCase().replace(/[^a-z0-9]+/g, '-')) + '.json'; a.click();
+});
+$('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(lastTxt); $('msg').textContent = 'Copiado'; } catch (e) { $('msg').textContent = 'Usa Descargar'; } });
+$('link').addEventListener('keydown', (e) => { if (e.key === 'Enter') readFicha(); });
+</script>
+</body>
+</html>

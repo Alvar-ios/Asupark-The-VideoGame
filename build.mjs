@@ -18,6 +18,8 @@ fs.copyFileSync('src/engine-dsp.js', 'dist/engine-dsp.js');
 fs.copyFileSync('src/engine-worklet.js', 'dist/engine-worklet.js');
 fs.mkdirSync('dist/lab', { recursive: true });
 fs.copyFileSync('tools/lab/engine-lab.html', 'dist/lab/index.html');
+fs.mkdirSync('dist/circuitos', { recursive: true });
+fs.copyFileSync('tools/circuitos/index.html', 'dist/circuitos/index.html');
 fs.copyFileSync('src/engine-dsp.js', 'dist/lab/engine-dsp.js');
 fs.cpSync('src/assets/audio', 'dist/assets/audio', { recursive: true });
 if (fs.existsSync('src/assets/music')) fs.cpSync('src/assets/music', 'dist/assets/music', { recursive: true });
