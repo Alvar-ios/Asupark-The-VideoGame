@@ -4,6 +4,9 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.146 (rama herramienta-circuitos)
+- La herramienta de circuitos está disponible en `/creator` y pide contraseña antes de mostrar nada. Es una barrera de interfaz en la página, no una protección real del contenido.
+
 ## 0.0.145 (rama herramienta-circuitos)
 - La herramienta guarda la ficha en Supabase (tabla `circuit_fichas`) y sube el boceto y las fotos al bucket privado `circuit-assets`. Ambos solo admiten inserciones anónimas; nadie puede leer ni borrar desde la página.
 - Migración `circuit_fichas_intake` aplicada en Supabase con aprobación explícita.

@@ -38,9 +38,37 @@
   .err { color:#a2261c; font-size:13px; margin-top:6px; }
   textarea.out { width:100%; min-height:200px; font:12px/1.4 ui-monospace, Menlo, Consolas, monospace; }
   @media (max-width:640px){ .grid, .pal { grid-template-columns:1fr; } }
+  #gate { position:fixed; inset:0; z-index:99; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:20px; }
+  #gate form { background:#fff; border:1px solid var(--line); border-radius:10px; padding:22px; width:min(360px,100%); }
+  #gate h2 { font-size:17px; margin:0 0 12px; }
+  #gate input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:7px; font:inherit; }
+  #gate button { margin-top:10px; width:100%; padding:9px; border:0; border-radius:7px; background:var(--acc); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  #gate .err { color:var(--acc); font-size:13px; min-height:18px; margin-top:6px; }
 </style>
 </head>
 <body>
+<div id="gate"><form id="gateForm" autocomplete="off">
+  <h2>Acceso restringido</h2>
+  <input type="password" id="gatePass" placeholder="Contraseña" aria-label="Contraseña">
+  <button type="submit">Entrar</button>
+  <div class="err" id="gateErr"></div>
+</form></div>
+<script>
+(async () => {
+  const HASH = '1000eb3a53f2b2d7713cfb5370bad00f273404304175ff354f89edf7df08585e';
+  const gate = document.getElementById('gate');
+  const ok = sessionStorage.getItem('circ-gate') === HASH;
+  if (ok) { gate.remove(); return; }
+  document.getElementById('gateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const buf = new TextEncoder().encode(document.getElementById('gatePass').value);
+    const d = await crypto.subtle.digest('SHA-256', buf);
+    const hex = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (hex === HASH) { sessionStorage.setItem('circ-gate', HASH); gate.remove(); }
+    else document.getElementById('gateErr').textContent = 'Contraseña incorrecta';
+  });
+})();
+</script>
 <header>
   <h1>Herramienta de circuitos reales</h1>
   <div class="row">

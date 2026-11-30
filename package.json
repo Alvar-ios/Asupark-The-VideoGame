@@ -1,6 +1,6 @@
 {
   "name": "drift-rush",
-  "version": "0.0.145",
+  "version": "0.0.146",
   "type": "module",
   "private": true,
   "dependencies": {
