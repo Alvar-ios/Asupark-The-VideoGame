@@ -4,6 +4,9 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.149
+- Herramienta de circuitos: añadidas las pinturas de arena (amarillo), hielo (azul claro) y barro (marrón) al boceto.
+
 ## 0.0.148
 - Herramienta de circuitos en modo oscuro, con la tipografía y los colores del juego.
 - Boceto dibujado en la propia página sobre el plano oficial, con la leyenda de colores (salida/meta, árboles, arbustos, edificios, agua, carretera no jugable).
