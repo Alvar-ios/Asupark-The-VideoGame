@@ -4,6 +4,10 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.138
+- Circuitos de prueba (test) rehechos: mismo trazado y mismo número de curvas, ahora de 890 a 1000 m, con la pista casi a la mitad de ancha (6,8 m).
+- Saltos en la recta más larga de los circuitos que tienen una recta de 90 m o más, y peraltes de 7° en las curvas rápidas.
+
 ## 0.0.137
 - Diez circuitos de karts nuevos (test), generados con las reglas del manual de diseño: secuencia de rectas y curvas con función, radios variados, curvas compuestas, horquillas y sectores equilibrados. Entre 1,24 y 1,42 km, 13 a 16 curvas, radio mínimo de 8 m y ningún cruce.
 - Se añaden a la lista de circuitos visibles y aparecen en el globo; nombres con "(test)".
