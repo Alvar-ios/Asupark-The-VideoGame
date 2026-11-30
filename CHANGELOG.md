@@ -4,6 +4,10 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.137
+- Diez circuitos de karts nuevos (test), generados con las reglas del manual de diseño: secuencia de rectas y curvas con función, radios variados, curvas compuestas, horquillas y sectores equilibrados. Entre 1,24 y 1,42 km, 13 a 16 curvas, radio mínimo de 8 m y ningún cruce.
+- Se añaden a la lista de circuitos visibles y aparecen en el globo; nombres con "(test)".
+
 ## 0.0.136
 - Bahía Lumen, trazado nuevo (1,59 km): unas 20 curvas, entre rápidas largas, eses y horquillas. Sube del paseo marítimo al pueblo (17 m de desnivel), cruza el puente y baja otra vez al mar con cambios de rasante. Mismo decorado.
 - Valle Pop, trazado nuevo (1,90 km): unas 25 curvas encadenadas, horquillas cerradas y subidas y bajadas sin parar (hasta 16 m). Mismo decorado.

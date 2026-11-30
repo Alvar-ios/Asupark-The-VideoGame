@@ -5,6 +5,7 @@ import { NODES as MG_NODES, START as MG_START, HILLS as MG_HILLS, RUNOFF as MG_R
 import { NODES as PR_NODES, START as PR_START, CROSS as PR_CROSS, RAMP_U as PR_RAMP, TUNNEL as PR_TUNNEL, HILLS as PR_HILLS } from './palomring-data.js';
 import { NODES as RA_NODES, START as RA_START, HILLS as RA_HILLS, FORDS as RA_FORDS } from './rally-data.js';
 import { LUMEN, POP } from './fantasy-data.js';
+import { KART_TESTS } from './karts-test.js';
 import { hashStr } from './rng.js';
 import { isVisibleTrack } from './visible.js';
 
@@ -281,8 +282,9 @@ export const THEMES = {
     wall1: 0x17181b, wall2: 0x1a3778, mount: 0x56734a, sun: 0xfff3d6, sunDir: [-0.45, 0.62, 0.4],
     hemiSky: 0xe3efff, hemiGround: 0x75716a, hemiI: 1.0, sunI: 1.25, deco: 'industrial', industrial: true, treeCol: 0x77746d, treeCount: 0, night: false, temp: 23, humidity: 0.3, wind: [2, 0.5], gripMul: 1, offroad: 0.6,
   },
+  ...KART_TESTS,
 };
-const ALL_THEME_LIST = ['lemans', 'lider', 'misty', 'castle', 'lumen', 'pop', 'pruebas', 'monaco', 'spa', 'valle', 'desierto', 'neon', 'nieve', 'prisma', 'amazonas', 'karting', 'asupark', 'madring', 'magarigawa', 'muralla', 'rally', 'palomring', 'italia'];
+const ALL_THEME_LIST = ['puerto', 'mesa', 'olas', 'canon', 'huerta', 'molino', 'bosque', 'faro', 'cala', 'isla', 'lemans', 'lider', 'misty', 'castle', 'lumen', 'pop', 'pruebas', 'monaco', 'spa', 'valle', 'desierto', 'neon', 'nieve', 'prisma', 'amazonas', 'karting', 'asupark', 'madring', 'magarigawa', 'muralla', 'rally', 'palomring', 'italia'];
 // solo circuitos visibles (ver src/visible.js)
 export const THEME_LIST = ALL_THEME_LIST.filter(isVisibleTrack);
 const DAILY_THEMES = ['valle', 'desierto', 'neon', 'nieve'];
