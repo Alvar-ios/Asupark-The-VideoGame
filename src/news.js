@@ -3,6 +3,13 @@
 // go: a dónde lleva «Pruébalo» ('track:<clave>', 'daily', 'garage', 'race').
 export const NEWS = [
   {
+    v: '0.0.159', date: '6 dic', title: 'Graba tu vuelta y compártela', hero: 'n159-hero.jpg',
+    items: [
+      { img: 'n159-clip.jpg', h: 'Clip vertical para redes', p: 'En la repetición pulsa «Grabar clip»: tu vuelta entera en vídeo vertical, con cámaras de TV, tu tiempo y los de tus rivales.', go: 'track:puerto' },
+      { img: 'n159-share.jpg', h: 'Directo a WhatsApp o Instagram', p: 'Al acabar, «Compartir» lo manda a cualquier app; o guárdalo en el móvil. Termina con tu tiempo y un «¿Me lo bates?».' },
+    ],
+  },
+  {
     v: '0.0.158', date: '6 dic', title: 'Helicóptero, cámaras y repetición', hero: 'n158-hero.jpg',
     items: [
       { img: 'n158-intro.jpg', h: 'Entrada desde el helicóptero', p: 'Al salir a pista, el helicóptero da una vuelta al circuito y baja hasta tu kart. Toca la pantalla para saltarla.', go: 'track:huerta' },

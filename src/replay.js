@@ -70,13 +70,17 @@ export function createReplay(ctx) {
       <div class="rp-tower" id="rpTower"></div>
       <div class="rp-bot"><div class="rp-scrub"><button type="button" class="rp-pl" data-rp="play" id="rpPlay">❚❚</button><input id="rpSeek" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo"></div>
       <div class="rp-row"><div class="rp-seg" id="rpCams"><button type="button" data-cam="auto" class="on">Cinemática</button><button type="button" data-cam="chase">Perseguir</button><button type="button" data-cam="heli">Aérea</button><button type="button" data-cam="cock">A bordo</button><button type="button" data-cam="side">TV</button><button type="button" data-cam="top">Cenital</button></div>
-      <div class="rp-seg" id="rpSpd"><button type="button" data-sp="0.5">½×</button><button type="button" data-sp="1" class="on">1×</button><button type="button" data-sp="2">2×</button></div><button type="button" class="rp-tr on" data-rp="trace" id="rpTrace">Trazadas</button><button type="button" class="rp-tr rp-sh" data-rp="share" id="rpShare">Compartir</button></div></div>`;
+      <div class="rp-seg" id="rpSpd"><button type="button" data-sp="0.5">½×</button><button type="button" data-sp="1" class="on">1×</button><button type="button" data-sp="2">2×</button></div><button type="button" class="rp-tr on" data-rp="trace" id="rpTrace">Trazadas</button><button type="button" class="rp-tr rp-clipb" data-rp="clip" id="rpClip">Grabar clip</button><button type="button" class="rp-tr rp-sh" data-rp="share" id="rpShare">Compartir</button></div></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || !R) return;
       if (b.dataset.rp === 'exit') return close();
       if (b.dataset.rp === 'play') { if (R.t >= R.maxT + 2) R.t = 0; R.playing = !R.playing; R.ended = false; return sync(); }
       if (b.dataset.rp === 'share') return share();
+      if (b.dataset.rp === 'clip') return startClip();
+      if (b.dataset.rp === 'clipstop') return stopClip(true);
+      if (b.dataset.rp === 'clipshare') return shareClip();
+      if (b.dataset.rp === 'clipclose') return closeClip();
       if (b.dataset.rp === 'trace') { R.trace = !R.trace; b.classList.toggle('on', R.trace); return; }
       if (b.dataset.cam) { R.cam = b.dataset.cam; R.shot = null; [...$('rpCams').children].forEach((x) => x.classList.toggle('on', x === b)); return; }
       if (b.dataset.sp) { R.speed = +b.dataset.sp; [...$('rpSpd').children].forEach((x) => x.classList.toggle('on', x === b)); return; }
@@ -119,6 +123,7 @@ export function createReplay(ctx) {
     } else { // cenital
       const b = R.box; want.set(b.cx, b.size * 0.95 + 20, b.cz + b.size * 0.12); look.set(b.cx, 0, b.cz); fov = 55; k = 3;
     }
+    if (R.rec) fov = Math.min(100, fov * 1.3); // en vertical hace falta más campo
     if (R.shot) R.shot.fresh = false;
     if (R.camInit && type === R.lastType) { const a = 1 - Math.exp(-dt * k); camera.position.lerp(want, a); R.look.lerp(look, 1 - Math.exp(-dt * Math.max(k, 6))); }
     else { camera.position.copy(want); R.look.copy(look); }
@@ -163,7 +168,7 @@ export function createReplay(ctx) {
     return true;
   }
   function close(silent) {
-    if (!R) return; const r = R; R = null;
+    if (!R) return; if (R.rec) stopClip(true); const r = R; R = null;
     try { disposeScene(r.scene); } catch (_) { /* nada */ }
     camera.fov = 65; camera.updateProjectionMatrix(); camera.up.set(0, 1, 0);
     if (el) { el.classList.add('hidden'); } document.body.classList.remove('in-replay');
@@ -189,13 +194,100 @@ export function createReplay(ctx) {
     $('rpClock').textContent = fmtT(Math.min(R.t, R.maxT));
     R.tick += dt; if (R.tick > 0.15) { R.tick = 0; tower(states); $('rpSeek').value = Math.round(R.t / (R.maxT + 2) * 1000); }
     if (camera.view && camera.view.enabled) camera.clearViewOffset();
-    ps2View(R.th); renderer.render(R.scene, camera);
+    if (R.rec) { if (renderer.domElement.width !== CW) { renderer.setPixelRatio(1); renderer.setSize(CW, CH, false); camera.aspect = CW / CH; camera.updateProjectionMatrix(); } } else ps2View(R.th);
+    renderer.render(R.scene, camera);
+    if (R.rec) clipFrame(dt, states);
   }
   function tower(states) {
     const rows = R.drivers.map((d, i) => ({ d, i, s: states[i], done: R.t > d.T })).sort((a, b) => (a.done !== b.done ? (a.done ? -1 : 1) : a.done ? a.d.T - b.d.T : b.s.cum - a.s.cum));
     const lead = rows.find((r) => !r.done), ld = lead ? lead.s.cum : 0;
     $('rpTower').innerHTML = rows.map((r, n) => `<button type="button" class="rp-r${r.i === R.focus && R.cam !== 'auto' ? ' f' : ''}" data-drv="${r.i}"><i class="po">${n + 1}</i><i class="dot" style="background:#${new THREE.Color(r.d.color).getHexString()}"></i><b>${esc(r.d.username || '?')}</b><em>${r.done ? fmtT(r.d.ms / 1000) : (R.drivers.length > 1 ? (r === lead ? 'LÍDER' : '+' + Math.round(ld - r.s.cum) + ' m') : '') + `<small>${Math.round(r.s.spd * 3.6)} km/h</small>`}</em></button>`).join('');
   }
+
+  // ---------- clip vertical para redes: la vuelta entera, con cámaras de TV y los rótulos de la app ----------
+  const CW = 720, CH = 1280, FD = 'KartDisplay, "Arial Narrow", sans-serif', FB = 'KartBody, system-ui, sans-serif';
+  const pickMime = () => ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || '';
+  let clipOut = null;
+  async function startClip() {
+    if (!R || R.rec) return;
+    if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { toast('Este navegador no deja grabar vídeo'); return; }
+    try { await Promise.all([document.fonts.load('800 60px KartDisplay'), document.fonts.load('700 30px KartBody')]); } catch (_) { /* fuente del sistema */ }
+    const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; cv.className = 'rp-recv';
+    const mime = pickMime(); let rec;
+    try { rec = new MediaRecorder(cv.captureStream(30), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 3500000 }); } catch (e) { toast('No se pudo empezar a grabar'); return; }
+    const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const d0 = R.drivers[0], sp = d0.T > 30 ? 2 : 1.5;
+    R.rec = { cv, x: cv.getContext('2d'), rec, chunks, mime: rec.mimeType || mime || 'video/webm', saved: { pr: renderer.getPixelRatio(), cam: R.cam, speed: R.speed, trace: R.trace }, end: d0.T + 0.5, card: 0 };
+    renderer.setPixelRatio(1); renderer.setSize(CW, CH, false); camera.aspect = CW / CH; camera.updateProjectionMatrix();
+    R.t = 0; R.playing = true; R.ended = false; R.speed = sp; R.cam = 'auto'; R.shot = null; R.shotN = 0; R.trace = false; R.camInit = false;
+    let ui = el.querySelector('.rp-recui'); if (!ui) { ui = document.createElement('div'); ui.className = 'rp-recui'; el.appendChild(ui); }
+    ui.innerHTML = '<div class="rp-recbar"><span><i></i>Grabando tu clip</span><button type="button" data-rp="clipstop">Cancelar</button></div><div class="rp-recprog"><s></s></div>';
+    ui.insertBefore(cv, ui.children[1]); el.classList.add('rec');
+    rec.start(250);
+  }
+  function restoreView() {
+    const s = R && R.rec && R.rec.saved; if (!s) return;
+    renderer.setPixelRatio(s.pr); renderer.setSize(window.innerWidth, window.innerHeight, false); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+    R.cam = s.cam; R.speed = s.speed; R.trace = s.trace; R.shot = null; R.camInit = false;
+    el.classList.remove('rec'); const ui = el.querySelector('.rp-recui'); if (ui) ui.remove();
+  }
+  function stopClip(cancel) {
+    if (!R || !R.rec) return; const c = R.rec;
+    c.rec.onstop = () => { if (!cancel) clipReady(new Blob(c.chunks, { type: c.mime.split(';')[0] })); };
+    try { c.rec.stop(); } catch (_) { /* ya parado */ }
+    restoreView(); R.rec = null;
+  }
+  // rótulos: piano arriba, marca, circuito; abajo la torre y el crono; al final, la cartela con el tiempo
+  const plate = (x, X, Y, w, h, fill) => { x.save(); x.translate(X, Y); x.transform(1, 0, -0.2, 1, 0, 0); x.fillStyle = fill; x.fillRect(0, 0, w, h); x.restore(); };
+  function clipFrame(dt, states) {
+    const c = R.rec, x = c.x, d0 = R.drivers[0];
+    x.drawImage(renderer.domElement, 0, 0, CW, CH);
+    for (let i = -1; i < CW / 24 + 1; i++) { x.fillStyle = i % 2 ? '#fff' : '#e5352b'; x.beginPath(); x.moveTo(i * 24, 0); x.lineTo(i * 24 + 24, 0); x.lineTo(i * 24 + 18, 14); x.lineTo(i * 24 - 6, 14); x.fill(); }
+    x.textBaseline = 'alphabetic'; x.font = `800 44px ${FD}`; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 10; x.fillText('Kartlos', 34, 74); x.fillStyle = '#ffc400'; x.fillText('App', 34 + x.measureText('Kartlos').width, 74); x.shadowBlur = 0;
+    const name = (R.th.name || R.title).replace(/, .*$/, ''); x.font = `800 50px ${FD}`; const nw = x.measureText(name).width;
+    plate(x, 30, 92, nw + 40, 64, '#ffc400'); x.fillStyle = '#15171b'; x.fillText(name, 44, 142);
+    // torre
+    const rows = R.drivers.map((d, i) => ({ d, i, s: states[i], done: R.t > d.T })).sort((a, b) => (a.done !== b.done ? (a.done ? -1 : 1) : a.done ? a.d.T - b.d.T : b.s.cum - a.s.cum)).slice(0, 4);
+    const lead = rows.find((r) => !r.done), ld = lead ? lead.s.cum : 0, y0 = CH - 170 - rows.length * 56;
+    rows.forEach((r, n) => {
+      const y = y0 + n * 56; plate(x, 30, y, 420, 48, 'rgba(16,18,22,.86)'); plate(x, 30, y, 44, 48, n === 0 ? '#ffc400' : '#2b2f36');
+      x.font = `800 32px ${FD}`; x.fillStyle = n === 0 ? '#15171b' : '#fff'; x.fillText(String(n + 1), 42, y + 36);
+      x.fillStyle = '#' + new THREE.Color(r.d.color).getHexString(); x.beginPath(); x.arc(96, y + 24, 9, 0, 7); x.fill();
+      x.font = `700 28px ${FB}`; x.fillStyle = '#fff'; x.fillText(String(r.d.username || '?').slice(0, 14), 116, y + 34);
+      const t = r.done ? fmtT(r.d.ms / 1000) : R.drivers.length > 1 ? (r === lead ? 'Líder' : '+' + Math.round(ld - r.s.cum) + ' m') : ''; x.font = `800 28px ${FD}`; x.fillStyle = r.done ? '#ffc400' : '#fff'; x.textAlign = 'right'; x.fillText(t, 436, y + 34); x.textAlign = 'left';
+    });
+    // crono
+    x.font = `800 72px ${FD}`; const ct = R.t >= d0.T ? fmtT(d0.ms / 1000) : fmtT(R.t), cw = x.measureText(ct).width; plate(x, 30, CH - 150, cw + 48, 92, 'rgba(16,18,22,.9)'); x.fillStyle = '#fff'; x.fillText(ct, 50, CH - 78);
+    // progreso en pantalla
+    const pg = el.querySelector('.rp-recprog s'); if (pg) pg.style.width = Math.min(100, (R.t / c.end) * 100) + '%';
+    if (R.t >= c.end) {
+      if (R.playing) { R.playing = false; }
+      c.card += dt; const a = Math.min(1, c.card / 0.35);
+      x.fillStyle = `rgba(16,18,22,${0.86 * a})`; x.fillRect(0, 0, CW, CH); x.globalAlpha = a;
+      x.textAlign = 'center'; x.font = `800 54px ${FD}`; x.fillStyle = '#fff'; x.fillText(name, CW / 2, 470);
+      x.font = `800 150px ${FD}`; x.fillStyle = '#ffc400'; x.fillText(fmtT(d0.ms / 1000), CW / 2, 640);
+      x.font = `700 34px ${FB}`; x.fillStyle = '#fff'; x.fillText(String(d0.username || '') + ', mejor vuelta', CW / 2, 700);
+      x.font = `800 70px ${FD}`; x.fillText('¿Me lo bates?', CW / 2, 860);
+      plate(x, CW / 2 - 250, 910, 500, 84, '#ffc400'); x.font = `800 40px ${FD}`; x.fillStyle = '#15171b'; x.fillText(location.host || 'KartlosApp', CW / 2 - 8, 966);
+      x.textAlign = 'left'; x.globalAlpha = 1;
+      if (c.card > 2.4) stopClip(false);
+    }
+  }
+  function clipReady(blob) {
+    if (clipOut) URL.revokeObjectURL(clipOut.url);
+    const ext = /mp4/.test(blob.type) ? 'mp4' : 'webm', nm = 'kartlosapp-' + String((R && R.th && R.th.id) || 'vuelta') + '.' + ext;
+    clipOut = { blob, url: URL.createObjectURL(blob), file: new File([blob], nm, { type: blob.type }), nm };
+    let m = el.querySelector('.rp-clipok'); if (!m) { m = document.createElement('div'); m.className = 'rp-clipok'; el.appendChild(m); }
+    const canFiles = !!(navigator.canShare && navigator.canShare({ files: [clipOut.file] }));
+    m.innerHTML = `<div class="rp-clipbox"><b>Tu clip está listo</b><video src="${clipOut.url}" autoplay muted loop playsinline controls></video>
+      <div class="rp-clipbt">${canFiles ? '<button type="button" class="go" data-rp="clipshare">Compartir</button>' : ''}<a class="${canFiles ? '' : 'go'}" href="${clipOut.url}" download="${nm}">Guardar vídeo</a><button type="button" data-rp="clipclose">Cerrar</button></div></div>`;
+    m.hidden = false;
+  }
+  async function shareClip() {
+    if (!clipOut) return;
+    try { await navigator.share({ files: [clipOut.file], title: 'Mi vuelta en KartlosApp', text: '¿Me lo bates? ' + baseUrl() }); } catch (e) { if (e && e.name !== 'AbortError') toast('No se pudo compartir; usa «Guardar vídeo»'); }
+  }
+  function closeClip() { const m = el && el.querySelector('.rp-clipok'); if (m) m.hidden = true; }
 
   return { open, close, frame, get active() { return !!R; } };
 }
