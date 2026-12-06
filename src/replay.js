@@ -69,7 +69,7 @@ export function createReplay(ctx) {
       <div class="rp-top"><button type="button" class="rp-x" data-rp="exit">‹ Salir</button><div class="rp-title"><b id="rpTitle"></b><small id="rpSub"></small></div><div class="rp-clock" id="rpClock">0:00.000</div></div>
       <div class="rp-tower" id="rpTower"></div>
       <div class="rp-bot"><div class="rp-scrub"><button type="button" class="rp-pl" data-rp="play" id="rpPlay">❚❚</button><input id="rpSeek" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo"></div>
-      <div class="rp-row"><div class="rp-seg" id="rpCams"><button type="button" data-cam="auto" class="on">Cinemática</button><button type="button" data-cam="chase">Perseguir</button><button type="button" data-cam="heli">Aérea</button><button type="button" data-cam="cock">A bordo</button><button type="button" data-cam="top">Cenital</button></div>
+      <div class="rp-row"><div class="rp-seg" id="rpCams"><button type="button" data-cam="auto" class="on">Cinemática</button><button type="button" data-cam="chase">Perseguir</button><button type="button" data-cam="heli">Aérea</button><button type="button" data-cam="cock">A bordo</button><button type="button" data-cam="side">TV</button><button type="button" data-cam="top">Cenital</button></div>
       <div class="rp-seg" id="rpSpd"><button type="button" data-sp="0.5">½×</button><button type="button" data-sp="1" class="on">1×</button><button type="button" data-sp="2">2×</button></div><button type="button" class="rp-tr on" data-rp="trace" id="rpTrace">Trazadas</button><button type="button" class="rp-tr rp-sh" data-rp="share" id="rpShare">Compartir</button></div></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
@@ -108,8 +108,8 @@ export function createReplay(ctx) {
     if (type === 'chase') { want.set(s.x - s.fx * 8 + 0, s.y + 3.1, s.z - s.fz * 8); look.set(s.x + s.fx * 9, s.y + 0.9, s.z + s.fz * 9); fov = 64; k = 5; }
     else if (type === 'cock') { want.set(s.x + s.fx * 0.3, s.y + 1.25, s.z + s.fz * 0.3); look.set(s.x + s.fx * 14, s.y + 1.1, s.z + s.fz * 14); fov = 78; k = 14; }
     else if (type === 'side') {
-      if (R.shot && R.shot.fresh || mode !== 'auto' && !R.sidePos) {
-        const d = R.drivers[focus], ahead = pose(d, Math.min(d.T, R.t + 2.6), V3), side = (R.shotN % 2 ? 1 : -1) * 10;
+      if (R.shot && R.shot.fresh || mode !== 'auto' && (!R.sidePos || Math.hypot(s.x - R.sidePos.x, s.z - R.sidePos.z) > 60)) { if (mode !== 'auto') R.shotN++;
+        const d = R.drivers[focus], ahead = pose(d, Math.min(d.T, R.t + 2.6), V3), side = (R.shotN % 2 ? 1 : -1) * 7.5;
         R.sidePos = new THREE.Vector3(ahead.x - ahead.fz * side, ahead.y + 1.7, ahead.z + ahead.fx * side);
       }
       want.copy(R.sidePos); look.set(s.x + s.fx * 2, s.y + 0.8, s.z + s.fz * 2); fov = 38; k = 40;
@@ -137,12 +137,12 @@ export function createReplay(ctx) {
   }
 
   // ---------- abrir / cerrar ----------
-  async function open({ day, drivers, title, onClose, league }) {
+  async function open({ day, drivers, title, onClose, league, tk: tkIn, sub }) {
     if (R) close(true);
     const list = (drivers || []).filter((d) => d && Array.isArray(d.ghost) && d.ghost.length > 40);
     if (!list.length) { toast('Esa repetición ya no está disponible'); return false; }
     ui(); toast('Preparando repetición…');
-    const tk = trackFor(day); if (!tk) { toast('No se pudo cargar el circuito'); return false; }
+    const tk = tkIn || trackFor(day); if (!tk) { toast('No se pudo cargar el circuito'); return false; }
     try { await ensureModels([...new Map(list.map((d) => [d.car, carList.find((c) => c.id === d.car) || carList[0]])).values()]); } catch (e) { toast('No se pudo cargar un coche'); return false; }
     freeMenu();
     const solo = list.length === 1, world = buildWorld(tk.tr, tk.th, { mobile: MOBILE, shadows: !MOBILE && ctx.shadowsOn(), renderer, flagSvg: tk.flag });
@@ -157,8 +157,8 @@ export function createReplay(ctx) {
     });
     R = { league, title: title || 'Repetición', day, drivers: ds, tk, world, scene, th: tk.th, t: 0, maxT: Math.max(...ds.map((d) => d.T)), playing: true, ended: false, speed: 1, cam: 'auto', shot: null, shotN: 0, focus: 0, trace: true, look: new THREE.Vector3(), camInit: false, lastType: '', onClose, acc: 0,
       box: { cx: (minx + maxx) / 2, cz: (minz + maxz) / 2, size: Math.max(maxx - minx, maxz - minz, 80) }, st: ds.map(() => ({})) };
-    $('rpTitle').textContent = title || 'Repetición'; $('rpSub').textContent = solo ? `@${ds[0].username}, ${fmtT(ds[0].ms / 1000)}` : `${ds.length} pilotos, vuelta rápida de cada uno`;
-    el.classList.toggle('solo', solo); el.classList.remove('hidden'); document.body.classList.add('in-replay');
+    $('rpTitle').textContent = title || 'Repetición'; $('rpSub').textContent = sub ? sub : solo ? `@${ds[0].username}, ${fmtT(ds[0].ms / 1000)}` : `${ds.length} pilotos, vuelta rápida de cada uno`;
+    el.classList.toggle('solo', solo); $('rpShare').hidden = !league; el.classList.remove('hidden'); document.body.classList.add('in-replay');
     $('rpCams').querySelector('[data-cam="auto"]').textContent = solo ? 'Cinemática' : 'Cinemática'; $('rpTrace').classList.add('on'); sync(); R.tick = 1e9;
     return true;
   }

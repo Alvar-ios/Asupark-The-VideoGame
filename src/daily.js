@@ -177,7 +177,8 @@ export function createDaily(ctx) {
 
   // 1) globo girando hasta el circuito
   let dg = null, spinRaf = 0;
-  function intro() {
+  function intro() { circuit(); } // sin globo: directamente el circuito, visto desde el helicóptero
+  function introGlobe() {
     const t = ctx.track, ll = ctx.MAP_LL[t.th.id] || ctx.MAP_LL.pruebas, [cc, cname] = ctx.countryOf(t);
     setStage('globe', `${head('<span class="dy-ld">' + lp(26) + 'Sorteando el circuito…</span>')}<div class="dy-skip">Toca para saltar</div>`);
     const host = $('dyGlobe'); if (!dg) dg = ctx.createGlobe(host);
@@ -197,8 +198,8 @@ export function createDaily(ctx) {
   function circuit() {
     cancelAnimationFrame(spinRaf); clearTimeout(introTimer); reveal(1);
     const t = ctx.track, [cc, cname] = ctx.countryOf(t), env = ctx.envLabel(t);
-    setStage('circuit', `${head('Circuito de hoy')}<div class="dy-card dy-reveal"><div class="dy-ct"><span class="flag">${ctx.flagSvg(cc)}</span><div><em>${esc(cname)}</em><b>${esc(t.th.name)}</b></div>${t.th.logo ? `<img class="dy-logo" src="./assets/logos/${t.th.logo}.webp" alt="">` : ''}</div><canvas id="dyCv" class="dy-cv"></canvas><div class="dy-chips"><span>${(t.tr.len / 1000).toFixed(2)} km</span><span>${esc(env)}</span><span>${esc(t.sub || '')}</span></div></div><button id="dyNext" class="dy-btn">Entrar al reto</button>`);
-    ctx.drawPreview($('dyCv'), t.tr, t.th, 560, 300, 1.5); $('dyNext').onclick = () => { reveal(2); hub(); };
+    setStage('circuit', `${head('Circuito de hoy')}<div class="dy-card dy-reveal"><div class="dy-ct"><span class="flag">${ctx.flagSvg(cc)}</span><div><em>${esc(cname)}</em><b>${esc(t.th.name)}</b></div>${t.th.logo ? `<img class="dy-logo" src="./assets/logos/${t.th.logo}.webp" alt="">` : ''}</div><div class="dy-fly"><video src="./assets/flyover/${t.th.id}.mp4" poster="./assets/flyover/${t.th.id}.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video><span class="kx-onair"><i></i>Vista aérea</span></div><canvas id="dyCv" class="dy-cv" hidden></canvas><div class="dy-chips"><span>${(t.tr.len / 1000).toFixed(2)} km</span><span>${esc(env)}</span><span>${esc(t.sub || '')}</span></div></div><button id="dyNext" class="dy-btn">Entrar al reto</button>`);
+    { const v = document.querySelector('.dy-fly video'), fb = () => { const f = document.querySelector('.dy-fly'); if (f) f.remove(); const cv = $('dyCv'); if (cv) { cv.hidden = false; ctx.drawPreview(cv, t.tr, t.th, 560, 300, 1.5); } }; if (v) { v.muted = true; v.onerror = fb; v.play().catch(() => {}); } else fb(); } $('dyNext').onclick = () => { reveal(2); hub(); };
   }
   // 3) radar: escena en perspectiva sobre una carretera de verdad; tráfico normal y, de pronto, el coche del reto a toda velocidad
   let rad = null;

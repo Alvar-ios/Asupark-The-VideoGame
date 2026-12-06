@@ -72,6 +72,20 @@ export class Leaderboard {
       return { time: r.lap_ms / 1000, car: r.car_id, name: r.name, ghost: Array.isArray(r.ghost) && r.ghost.length > 8 ? r.ghost : null };
     } catch (e) { return null; }
   }
+  // Los mejores fantasmas de distintos pilotos (uno por piloto) para la repetición: [{ key, name, car, ms, ghost, you }].
+  // Usa top_ghosts si el servidor la tiene; si no, solo el mejor (best_lap).
+  async topGhosts(trackId, carIds, sinceIso, n = 5) {
+    if (!this.remote || !carIds || !carIds.length) return [];
+    if (this.topOk !== false) {
+      try {
+        const rows = await this.call('rpc/top_ghosts', { method: 'POST', body: JSON.stringify({ p_track: trackId, p_cars: carIds, p_since: sinceIso || null, p_limit: n }) });
+        this.topOk = true;
+        return (rows || []).filter((r) => Array.isArray(r.ghost) && r.ghost.length > 40).map((r) => ({ key: r.player_id, name: r.name, car: r.car_id, ms: r.lap_ms, ghost: r.ghost, you: r.player_id === this.player.id }));
+      } catch (e) { if (/HTTP 404/.test(String(e && e.message))) this.topOk = false; }
+    }
+    const b = await this.bestGhost(trackId, carIds, sinceIso);
+    return b && b.ghost ? [{ key: 'best', name: b.name, car: b.car, ms: Math.round(b.time * 1000), ghost: b.ghost, you: b.name === this.player.name }] : [];
+  }
   // Todas las filas de un circuito (mejor tiempo de cada piloto con cada coche); el juego las agrupa por categoría
   async all(trackId) {
     if (!this.remote) return { remote: false, rows: [] };

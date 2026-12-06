@@ -315,3 +315,25 @@ html.ui2 #songToast b{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .nw button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 @media (min-width:700px){.nw-sheet{height:calc(100% - 40px);margin-top:20px;border-radius:16px;overflow:hidden;border:2px solid var(--line)}}
 @media (prefers-reduced-motion:reduce){.nw-sheet{animation:none}}
+
+/* ---------- intro en helicóptero y botón de cámara ---------- */
+body.intro :is(#hud,#touch,#halves,#tL,#tR,#tG,#tB,#tD,#pbtn,#rbtn,#cbtn,#lights,#msg,#count,#help,#dyHud){visibility:hidden!important}
+#introCard{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 8px);z-index:30;display:none;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;color:#fff;max-width:calc(100% - 36px)}
+#introCard.show,#introCard.out{display:flex}
+#introCard .ic-kerb{display:block;width:150px;height:8px;background:repeating-linear-gradient(90deg,var(--red) 0 15px,#fff 15px 30px);transform:skewX(-20deg)}
+#introCard b{padding:6px 16px 8px 12px;background:var(--y);color:#15171b;font:800 clamp(34px,7vw,60px)/1 var(--fd);letter-spacing:-.01em;transform:skewX(-8deg);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#introCard span{padding:5px 12px;background:#15171b;color:#fff;font:800 clamp(18px,3.4vw,26px)/1.1 var(--fd);transform:skewX(-8deg)}
+#introCard small{margin-top:6px;font:700 15px/1 var(--fb);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#introCard.show>*{animation:icIn .5s cubic-bezier(.2,.9,.2,1) both}
+#introCard.show>:nth-child(2){animation-delay:.08s}#introCard.show>:nth-child(3){animation-delay:.16s}#introCard.show>:nth-child(4){animation-delay:.5s}
+#introCard.out>*{animation:icOut .35s ease-in both}
+@keyframes icIn{from{opacity:0;translate:-60px 0}to{opacity:1;translate:0 0}}
+@keyframes icOut{to{opacity:0;translate:-40px 0}}
+#cbtn{position:fixed;right:14px;top:272px;z-index:4;display:none;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;background:rgba(8,13,24,.7);border:1px solid rgba(224,237,255,.2);color:#fff;cursor:pointer;backdrop-filter:blur(10px)}
+#cbtn svg{width:58%;height:58%}
+body.racing:not(.in-replay) #cbtn{display:grid}
+@media (prefers-reduced-motion:reduce){#introCard>*{animation:none!important}}
+body.in-replay :is(#hud,#touch,#halves,#tL,#tR,#tG,#tB,#tD,#pbtn,#rbtn,#cbtn,#lights,#msg,#count,#help,#dyHud,#introCard){display:none!important}
+.dy-fly{position:relative;margin:10px 0 8px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0c0e12}
+.dy-fly video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dy-fly .kx-onair{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:7px;padding:4px 10px 4px 8px;border-radius:7px;background:rgba(12,14,18,.7);font:400 15px/1 var(--fd);color:#fff;text-transform:uppercase;letter-spacing:0}

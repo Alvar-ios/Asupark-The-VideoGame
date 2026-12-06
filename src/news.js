@@ -3,6 +3,15 @@
 // go: a dónde lleva «Pruébalo» ('track:<clave>', 'daily', 'garage', 'race').
 export const NEWS = [
   {
+    v: '0.0.158', date: '6 dic', title: 'Helicóptero, cámaras y repetición', hero: 'n158-hero.jpg',
+    items: [
+      { img: 'n158-intro.jpg', h: 'Entrada desde el helicóptero', p: 'Al salir a pista, el helicóptero da una vuelta al circuito y baja hasta tu kart. Toca la pantalla para saltarla.', go: 'track:huerta' },
+      { img: 'n158-cams.jpg', h: 'Cuatro cámaras nuevas', p: 'A bordo, morro, TV y helicóptero. Cambia con el botón de la cámara o con la tecla C.', go: 'track:cala' },
+      { img: 'n158-replay.jpg', h: 'Repetición de tu vuelta', p: 'Al acabar, «Ver repetición» enfrenta tu mejor vuelta a tu récord y a los más rápidos, con cámara aérea, de TV y a bordo.', go: 'track:puerto' },
+      { img: 'n158-daily.jpg', h: 'Reto diario sin globo', p: 'El circuito del día se presenta con su vuelta en helicóptero en lugar del globo terráqueo.', go: 'daily' },
+    ],
+  },
+  {
     v: '0.0.157', date: '6 dic', title: 'Más rápido a pista', hero: 'n157-hero.jpg',
     items: [
       { img: 'n157-names.jpg', h: 'Los circuitos nuevos, con su nombre', p: 'Puerto Viejo, Mesa Roja, Cala Sirena y el resto dejan de llevar la etiqueta de prueba.', go: 'race' },

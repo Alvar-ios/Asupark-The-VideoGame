@@ -725,7 +725,7 @@ async function startRace(restart = false) {
       if (reuse) { setGhost('ghostMesh', S.daily.ref ? type : null, false, lb.name, S.daily.ref); setGhost('ghostGold', S.daily.rival ? type : null, true, (S.daily.rival || {}).name, S.daily.rival); if (S.ghostMesh) S.ghostMesh.root.visible = false; if (S.ghostGold) S.ghostGold.root.visible = false; }
     }
   }
-  S.ghostRec = [];
+  S.ghostRec = []; S.sessLaps = [];
   migrateGroupBest(ti.key + '.' + tr.seed, type.group);
   const skey = ti.key + '.' + tr.seed + '.g:' + type.group; // mejor vuelta, sectores y fantasma por grupo (no por coche)
   S.skey = skey;
@@ -756,9 +756,12 @@ async function startRace(restart = false) {
   $('help').style.opacity = 1; clearTimeout(S.helpT); S.helpT = setTimeout(() => { $('help').style.opacity = 0; }, 9000);
   $('pos').nextElementSibling.textContent = '/' + S.cars.length;
   const tw = S.mode === 'race' || !!S.gp; $('h-pos').style.display = 'none'; $('h-lap').style.display = tw ? 'none' : ''; $('tower').style.display = tw ? '' : 'none'; $('tower').innerHTML = ''; document.body.classList.toggle('race', tw); towerT = 1;
+  S.camMode = sel.camMode | 0; S.tvCam = null; S.heliCam = null;
   updateCamera(0, true);
   warmScene();
+  if (!restart) { const k = ti.key + (S.daily ? '.d' : ''); startIntro(introSeen.has(k)); introSeen.add(k); }
 }
+const introSeen = new Set(); // la vuelta completa en helicóptero solo la primera vez de cada circuito; luego, solo la bajada
 // prepara ya los programas de todo lo que hay en la escena; lo oculto (fantasmas, llamas) si no, se prepara al aparecer y da un tirón
 function warmScene() {
   const hidden = []; S.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
@@ -777,7 +780,7 @@ window.addEventListener('keydown', (e) => {
   input.keys.add(e.code);
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (e.code === 'KeyR' && (S.state === 'racing')) doReset();
-  if (e.code === 'KeyC') S.camMode = (S.camMode + 1) % 2;
+  if (e.code === 'KeyC' && S.state !== 'menu') cycleCam();
   if (e.code === 'KeyT' && S.raceScene && S.state !== 'menu') startRace(true);
   if (e.code === 'KeyM') { sel.mute = !sel.mute; sound.setMuted(sel.mute); store.set('sel', sel); showMsg(sel.mute ? 'Sonido desactivado' : 'Sonido activado', 900, 'cy'); }
   sound.init(CARS[sel.car].id);
@@ -826,6 +829,10 @@ $('resumeBtn').onclick = () => togglePause();
 $('pauseCar').onclick = () => { toMenu(); APP.go('garage'); }; $('pauseTrack').onclick = () => { toMenu(); APP.go('race', { to: 'hmCircuits' }); };
 $('restartBtn').onclick = () => { $('pause').classList.add('hidden'); startRace(true); };
 $('rbtn').onclick = () => { if (S.raceScene) startRace(true); };
+{ const cb = document.createElement('button'); cb.id = 'cbtn'; cb.type = 'button'; cb.setAttribute('aria-label', 'Cambiar cámara (C)'); cb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg>'; cb.onclick = (e) => { e.stopPropagation(); cycleCam(); cb.blur(); }; document.body.appendChild(cb);
+  const place = () => { const r = $('rbtn').getBoundingClientRect(); if (r.height) { cb.style.top = (r.bottom + 8) + 'px'; cb.style.right = (innerWidth - r.right) + 'px'; cb.style.width = cb.style.height = r.width + 'px'; } };
+  addEventListener('resize', place); setInterval(() => { if (document.body.classList.contains('racing')) place(); }, 1500);
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, (e) => { if (S.state === 'intro' && !(e.target.closest && e.target.closest('#pause,#settings'))) skipIntro(); }, true); }
 $('startBtn').onclick = () => { sound.stopPreview(true); sound.init(CARS[sel.car].id); startRace(false); };
 function toast(t) { toastEl.show(t); }
 function startDailySession(kind, rival) {
@@ -857,6 +864,7 @@ $('shareBtn').onclick = () => {
   const isTime = /^\d+:\d/.test(big), line = isTime ? `${big} en ${circ} con el ${car}` : `${title} (${big}) en ${circ} con el ${car}`;
   waShare(`${line} en KartlosApp. ¿Me ganas?`, inviteUrl(acc.username));
 };
+$('replayBtn').onclick = () => openLapReplay();
 $('againBtn').onclick = () => { if (S.gp && S.gp.phase === 'quali' && S.state === 'finished') S.gp.phase = 'race'; startRace(true); };
 const toMenu = () => { HB.at = 0; if (S.daily && !S.daily.done) { endDaily(); return; } if (S.prevSel) { Object.assign(sel, S.prevSel); S.prevSel = null; } setView('home'); S.state = 'menu'; document.body.classList.remove('racing'); $('pause').classList.add('hidden'); $('results').classList.add('hidden'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('pbtn').classList.add('hidden'); $('rbtn').classList.add('hidden'); clearRace(); buildMenu(); $('menu').classList.remove('hidden'); $('menu').querySelector('.menu-scroll').scrollTop = 0; if (APP) APP.refresh(); };
 $('menuBtn').onclick = toMenu; $('menuBtn2').onclick = toMenu;
@@ -1082,6 +1090,7 @@ function dailyLap(c, lt, done) {
 }
 function onPlayerLap(c, lt, done) {
   S.deltaS = null;
+  if (S.mode === 'tt' && S.ghostRec.length > 160) { (S.sessLaps || (S.sessLaps = [])).push({ t: lt, ghost: packGhost(S.ghostRec, eco.look()), car: c.type.id, valid: !S.lapInvalid }); if (S.sessLaps.length > 12) S.sessLaps.shift(); } // para la repetición del final
   for (let k = 0; k < 3; k++) { const e = $('s' + k); e.className = 'sec' + (k === 0 ? ' cur' : ''); e.lastElementChild.textContent = '--'; } // cada vuelta empiezan limpias
   if (S.daily) { dailyLap(c, lt, done); return; }
   const key = 'best.' + S.trackInfo.key + '.' + S.tr.seed + '.g:' + c.type.group;
@@ -1200,7 +1209,26 @@ function showResults() {
   $('rTable').innerHTML = rows.length && rows[0].startsWith('<tr') ? '<table>' + rows.join('') + '</table>' : rows.join('');
   const isRec = S.lapPB != null && S.bench && S.lapPB < S.bench.lap - 1e-6;
   $('rNew').innerHTML = (S.mode === 'race' ? '' : '') + (isRec ? '<span class="newrec">¡Récord de pista!</span>' : '') + extra;
+  $('replayBtn').hidden = !(S.sessLaps && S.sessLaps.length);
   $('results').classList.remove('hidden'); $('touch').classList.add('hidden');
+}
+// repetición de tu vuelta: la mejor de la sesión contra tu récord y los mejores de otros pilotos, con todas las cámaras
+async function openLapReplay() {
+  const ti = S.trackInfo, p = S.player, laps = S.sessLaps || []; if (!ti || !p || !laps.length) return;
+  const ok = laps.filter((l) => l.valid), mine = (ok.length ? ok : laps).reduce((a, b) => (b.t < a.t ? b : a)), type = p.type, me = lb.name || 'Tú';
+  const btn = $('replayBtn'); btn.disabled = true; btn.innerHTML = lp(18) + 'Preparando…';
+  const drivers = [{ username: me, ghost: mine.ghost, car: mine.car, ms: Math.round(mine.t * 1000), user_id: 'me' }];
+  const own = S.daily ? null : store.get('best.' + ti.key + '.' + S.tr.seed + '.g:' + type.group);
+  if (own && own.ghost && Math.abs(own.time - mine.t) > 0.002) drivers.push({ username: me + ' (récord)', ghost: own.ghost, car: own.car || type.id, ms: Math.round(own.time * 1000), user_id: 'pb' });
+  if (!S.daily) { const carIds = CARS.filter((c) => c.group === type.group).map((c) => c.id); let rows = []; try { rows = await lb.topGhosts(trackIdOf(ti), carIds, layoutSince(ti.key, type.group), 5); } catch (_) { /* sin red */ }
+    for (const r of rows) if (!r.you && drivers.length < 6) drivers.push({ username: r.name, ghost: r.ghost, car: r.car, ms: r.ms, user_id: r.key }); }
+  else { if (S.daily.rival && S.daily.rival.ghost) drivers.push({ username: S.daily.rival.name || 'Rival', ghost: S.daily.rival.ghost, car: type.id, ms: Math.round(S.daily.rival.time * 1000), user_id: 'rv' }); }
+  btn.disabled = false; btn.textContent = 'Ver repetición';
+  const tk = { tr: S.tr, th: S.th, flag: FLAGS[countryOf(ti)[0]] }, name = (ti.th.name || ti.name).replace(/, .*$/, '');
+  $('results').classList.add('hidden'); clearRace(); S.state = 'replay';
+  const done = () => { S.state = 'finished'; $('results').classList.remove('hidden'); $('replayBtn').hidden = true; };
+  const opened = await RP.open({ tk, drivers, title: 'Repetición, ' + name, sub: drivers.length > 1 ? drivers.length + ' pilotos: tu mejor vuelta contra ' + (drivers.length > 2 ? 'los más rápidos' : drivers[1].username) : me + ', ' + fmt(mine.t), onClose: done });
+  if (!opened) done();
 }
 
 // ---------- efectos ----------
@@ -1291,6 +1319,73 @@ function markTire(c, lift = 0.07) {
 // ---------- cámara ----------
 // ¿los próximos m metros son recta? Para soltar el piloto automático donde no pille una curva
 function straightAhead(tr, D, m, kMax = 0.011) { const i0 = Math.floor((((D % tr.len) + tr.len) % tr.len) / tr.ds); for (let k = 0; k * tr.ds <= m; k++) if (tr.absK[(i0 + k) % tr.N] > kMax) return false; return true; }
+// ---------- cámaras de carrera: 0 cerca, 1 lejos, 2 a bordo, 3 morro, 4 TV, 5 helicóptero ----------
+const CAMS = ['Cámara cerca', 'Cámara lejos', 'A bordo', 'Morro', 'Cámara de TV', 'Helicóptero'];
+const camV = new THREE.Vector3(), camL = new THREE.Vector3();
+const setFov = (f) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } };
+function cycleCam() { S.camMode = (S.camMode + 1) % CAMS.length; sel.camMode = S.camMode; store.set('sel', sel); S.tvCam = null; S.heliCam = null; showMsg(CAMS[S.camMode].toUpperCase(), 900, 'cy'); }
+function specialCam(dt, snap, c, x, y, z, psi) {
+  const m = S.camMode, sn = Math.sin(psi), cs = Math.cos(psi), tr = S.tr;
+  if (m === 2) { // a bordo: en los ojos del piloto, con el volante y las manos delante
+    const head = c.mesh.pilot && c.mesh.pilot.head; if (head) head.getWorldPosition(camV); else camV.set(x, y + 0.95, z);
+    camera.position.set(camV.x + sn * 0.05, camV.y + 0.06, camV.z + cs * 0.05);
+    camera.lookAt(x + sn * 18, camV.y - 0.55 - (c.visPitch || 0) * 6, z + cs * 18);
+    camera.rotateZ(-(c.visRoll || 0) * 0.7); // el horizonte se inclina con el kart
+    setFov(camera.aspect < 1 ? 96 : 82);
+  } else if (m === 3) { // morro: pegada al suelo, delante del parachoques
+    camera.position.set(x + sn * 1.15, y + 0.42, z + cs * 1.15);
+    camera.lookAt(x + sn * 20, y + 0.25, z + cs * 20);
+    setFov(camera.aspect < 1 ? 100 : 84);
+  } else if (m === 4) { // TV: cámaras fijas junto a la pista que van pasando el relevo
+    const along = (i) => { let d = i * tr.ds - (((c.D % tr.len) + tr.len) % tr.len); if (d < -tr.len / 2) d += tr.len; if (d > tr.len / 2) d -= tr.len; return d; };
+    if (!S.tvCam || along(S.tvCam.i) < -22 || along(S.tvCam.i) > 140) {
+      const i = Math.floor((((c.D + 55) % tr.len) + tr.len) % tr.len / tr.ds) % tr.N, side = tr.kap[i] > 0 ? -1 : 1, off = Math.min((tr.half || 5) + 2.6, (tr.wall || 9) - 0.7);
+      S.tvCam = { i, x: tr.X[i] - tr.TZ[i] * off * side, z: tr.Z[i] + tr.TX[i] * off * side, y: tr.Y[i] + 2.5 };
+    }
+    camera.position.set(S.tvCam.x, S.tvCam.y, S.tvCam.z); camera.lookAt(x, y + 0.45, z);
+    const dd = Math.hypot(x - S.tvCam.x, z - S.tvCam.z); setFov(clamp(2 * Math.atan(4.2 / Math.max(1, dd)) * 180 / Math.PI, 14, 62));
+  } else { // helicóptero: sigue al kart desde arriba y un poco de lado
+    const w = S.heliCam || (S.heliCam = { x: x - sn * 30, y: y + 24, z: z - cs * 30 }), f = snap ? 1 : 1 - Math.exp(-2.4 * dt);
+    w.x += (x - sn * 24 + cs * 9 - w.x) * f; w.y += (y + 21 - w.y) * f; w.z += (z - cs * 24 - sn * 9 - w.z) * f;
+    camera.position.set(w.x, w.y, w.z); camera.lookAt(x + sn * 7, y, z + cs * 7); setFov(52);
+  }
+}
+// ---------- intro: helicóptero alrededor del circuito que baja hasta la espalda del kart ----------
+function startIntro(again) {
+  const tr = S.tr, p = S.player; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ys = 0, n = 0;
+  for (let i = 0; i < tr.N; i += 2) { x0 = Math.min(x0, tr.X[i]); x1 = Math.max(x1, tr.X[i]); z0 = Math.min(z0, tr.Z[i]); z1 = Math.max(z1, tr.Z[i]); ys += tr.Y[i]; n++; }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, R = Math.min(520, Math.hypot(x1 - x0, z1 - z0) / 2);
+  const aEnd = Math.atan2(p.z - cz, p.x - cx);
+  S.introCam = { t: again ? 4.6 * 0.6 : 0, dur: 4.6, cx, cz, cy: ys / n, hd: R * 1.05 + 20, h: R * 0.62 + 28, a0: aEnd - 0.85 };
+  S.introNext = S.state; S.state = 'intro'; document.body.classList.add('intro');
+  const ti = S.trackInfo, mode = S.daily ? 'Reto diario' : S.gp ? 'Gran Premio' : S.mode === 'race' ? 'Carrera' : 'Contrarreloj';
+  let el = $('introCard'); if (!el) { el = document.createElement('div'); el.id = 'introCard'; document.body.appendChild(el); }
+  el.innerHTML = `<i class="ic-kerb"></i><b>${esc((ti.th.name || ti.name).replace(/, .*$/, ''))}</b><span>${mode}, ${(S.tr.len / 1000).toFixed(2).replace('.', ',')} km</span><small>Toca para saltar</small>`;
+  el.className = 'show';
+}
+function endIntro() {
+  if (!S.introCam) return; S.introCam = null; S.state = S.introNext || 'racing'; document.body.classList.remove('intro');
+  const el = $('introCard'); if (el) el.className = '';
+  camera.near = 0.5; camera.updateProjectionMatrix(); updateCamera(0, true);
+  if (S.auto && S.mode === 'tt') showMsg('PILOTO AUTOMÁTICO', 2200, 'cy');
+}
+function skipIntro() { const I = S.introCam; if (!I) return; if (I.t < I.dur * 0.6) I.t = I.dur * 0.6; else I.t = I.dur; }
+const smooth5 = (v) => v * v * v * (v * (v * 6 - 15) + 10);
+function introCamera(dt, px, py, pz, lx, ly, lz, fov, kx, ky, kz, psi) {
+  const I = S.introCam; I.t += dt; const u = Math.min(1, I.t / I.dur), U = 0.6;
+  const o = Math.min(1, u / U), a = I.a0 + smooth5(o) * 0.85 * 0.8 + o * 0.85 * 0.2;
+  const ox = I.cx + Math.cos(a) * I.hd, oz = I.cz + Math.sin(a) * I.hd, oy = I.cy + I.h * (1 - 0.22 * o);
+  if (u < U) { camera.position.set(ox, oy, oz); camL.set(I.cx, I.cy, I.cz); setFov(50); }
+  else {
+    const k = smooth5((u - U) / (1 - U)), q = 1 - k, bx = kx - Math.sin(psi) * 34, by = ky + 30, bz = kz - Math.cos(psi) * 34; // pasa por encima y detrás del kart
+    camera.position.set(q * q * ox + 2 * q * k * bx + k * k * px, q * q * oy + 2 * q * k * by + k * k * py, q * q * oz + 2 * q * k * bz + k * k * pz);
+    const kl = Math.min(1, k * 1.6); camL.set(I.cx + (lx - I.cx) * kl, I.cy + (ly - I.cy) * kl, I.cz + (lz - I.cz) * kl);
+    setFov(50 + (fov - 50) * k);
+  }
+  camera.lookAt(camL);
+  const el = $('introCard'); if (el && u > 0.78 && el.className === 'show') el.className = 'out';
+  if (u >= 1) endIntro();
+}
 function updateCamera(dt, snap) {
   const c = S.player; if (!c || S.camHold) return; // camHold: cámara fija (capturas de prueba)
   const a = S.alpha == null ? 1 : S.alpha;
@@ -1307,9 +1402,16 @@ function updateCamera(dt, snap) {
   const far = S.camMode === 1 ? 1.38 : 1;
   const cd = camera.aspect >= 1 ? (sel.camDist == null ? 0.82 : sel.camDist) : 1, ch = camera.aspect >= 1 ? (sel.camH == null ? 0.72 : sel.camH) : 1; // PC: más cerca y más baja (ajustable en Ajustes)
   const dist = (5.3 + speed * 0.02 + S.fovT * 0.7) * far * cd, hgt = (3.6 + speed * 0.005) * far * ch;
-  camera.position.set(x - sn * dist + rx, S.camY + hgt + ry, z - cs * dist);
-  camera.lookAt(x + sn * 4.2, y + 0.35, z + cs * 4.2);
-  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const cpx = x - sn * dist + rx, cpy = S.camY + hgt + ry, cpz = z - cs * dist;
+  const onb = S.camMode === 2 && !S.introCam, head = c.mesh && c.mesh.pilot && c.mesh.pilot.head; if (head && head.visible === onb) head.visible = !onb; // a bordo: sin la cabeza delante de la cámara
+  const nearW = (S.camMode === 2 || S.camMode === 3) && !S.introCam ? 0.06 : 0.5; if (camera.near !== nearW) { camera.near = nearW; camera.updateProjectionMatrix(); }
+  if (S.introCam) introCamera(dt, cpx, cpy, cpz, x + sn * 4.2, y + 0.35, z + cs * 4.2, fov, x, y, z, psi);
+  else if (S.camMode >= 2) specialCam(dt, snap, c, x, y, z, psi);
+  else {
+    camera.position.set(cpx, cpy, cpz);
+    camera.lookAt(x + sn * 4.2, y + 0.35, z + cs * 4.2);
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
   S.camKick *= Math.exp(-8 * dt);
   S.shake = Math.max(0, S.shake - dt * 2.6);
   if (S.world) S.world.sky.position.copy(camera.position);
@@ -1737,7 +1839,7 @@ BOX = createBoxShow({ renderer, eco, helmetSvg, equip: equipItem, MOBILE, muted:
   onClose: () => { resize(); if (APP) APP.refresh(); } });
 APP = initHome({ $, acc, esc, LG, PF, helmetSvg, eco, walletHtml, box: BOX, equip: equipItem, isEquipped, code: codeApi, testMode: TEST_MODE, fmt, toast, carName, circuits: circuitCards, circuit: circuitInfo, rows: circuitRows, race: raceCircuit, daily: () => D, garage: garageApi, buildHelmets: () => { $('pname').value = lb.name; $('pname').disabled = !!lb.account; buildHelmetEditor(); } });
 initPwa();
-watchUpdates(() => S.state === 'racing' || S.state === 'countdown' || S.state === 'paused');
+watchUpdates(() => S.state === 'racing' || S.state === 'countdown' || S.state === 'paused' || S.state === 'intro');
 const NEWS = initNews({ $, esc, isBusy: () => S.state !== 'menu' || $('menu').classList.contains('hidden') || !$('daily').classList.contains('hidden'), onGo: (g) => { if (g.startsWith('track:')) APP.openTrack(g.slice(6)); else if (g === 'daily') $('dailyCard').click(); else APP.go(g); } });
 NEWS.auto();
 initPush({ $, acc, esc });

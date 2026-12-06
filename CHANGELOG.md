@@ -4,6 +4,14 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.158
+- Entrada a pista desde el helicóptero: una vuelta aérea alrededor del circuito con el nombre, el modo y la longitud, y una bajada hasta la espalda del kart que acaba en la cámara de juego. Se salta tocando la pantalla; la segunda vez en el mismo circuito solo se ve la bajada. No sale al reiniciar.
+- Cuatro cámaras nuevas en carrera: a bordo (desde los ojos del piloto, con el horizonte que se inclina), morro, TV (cámaras fijas junto a la pista que se pasan el relevo) y helicóptero. Botón de cámara en pantalla y tecla C; la elegida se recuerda.
+- Repetición al acabar la contrarreloj («Ver repetición» en resultados): tu mejor vuelta de la sesión contra tu récord y los fantasmas de los pilotos más rápidos de tu categoría, con las cámaras cinemática, perseguir, aérea, a bordo, TV (nueva) y cenital.
+- Reto diario: fuera la animación del globo; el circuito del día se presenta con su vídeo en helicóptero (si no carga, sale el dibujo del trazado).
+- : función  (mejor fantasma de cada piloto). Mientras no esté aplicada, la repetición usa solo el récord del circuito.
+- Novedades de esta versión con fotos de la intro, las cámaras y la repetición.
+
 ## 0.0.157
 - Los circuitos de karts nuevos ya no llevan «(test)» en el nombre.
 - Prevuelta de la contrarreloj más corta (125 m, unos 5 s) y a ritmo de carrera: al salir se busca el último tramo recto antes de la meta y el piloto automático te suelta ahí, nunca en plena curva.

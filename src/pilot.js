@@ -285,7 +285,7 @@ export function buildPilot({ helmet, suit = SUIT_DEFAULT, fit = FIT.kart }) {
   }
   pose(0);
   return {
-    root,
+    root, head,
     // steer -1..1 (derecha positiva), sf = velocidad relativa 0..1, bump = golpe, cheer = ha terminado
     update(dt, { steer = 0, sf = 0, brake = 0, throttle = 0, bump = 0, cheer = false }) {
       st.t += dt;
