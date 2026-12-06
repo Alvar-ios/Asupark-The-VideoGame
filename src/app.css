@@ -271,3 +271,47 @@ html.ui2 #songToast b{overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* Android: una regla antigua (*{touch-action:none}) bloquea los gestos en toda la página; aquí se devuelven.
    Sin esto no se podía bajar con el dedo en ninguna pestaña (iPhone no aplica la regla igual). */
 #app,#app *{touch-action:pan-x pan-y}
+
+/* ---------- novedades ---------- */
+#hmNews{position:relative}
+#hmNews.dot::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--box)}
+.nw{position:fixed;inset:0;z-index:70;display:flex;justify-content:center;background:rgba(6,7,10,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font:500 16px/1.45 var(--fb);color:var(--txt)}
+.nw.hidden{display:none}
+.nw *{box-sizing:border-box}
+.nw :is(h2,h3,p){letter-spacing:0;text-transform:none}
+.nw-sheet{position:relative;display:flex;flex-direction:column;width:100%;max-width:560px;height:100%;background:var(--bg);animation:nwIn .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes nwIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.nw-bar{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:4px solid transparent;border-image:repeating-linear-gradient(90deg,var(--red) 0 18px,#fff 18px 36px) 4}
+.nw-bar span{font:800 26px/1 var(--fd);letter-spacing:-.01em}
+.nw-x{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--box);color:var(--txt);cursor:pointer}
+.nw-x svg{width:20px;height:20px}
+.nw-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 18px}
+.nw-hero{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;background:#0c0e12}
+.nw-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.nw-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(16,18,22,.9))}
+.nw-hero figcaption{position:absolute;left:16px;bottom:12px;z-index:1;display:flex;align-items:center;gap:10px}
+.nw-ver{display:inline-block;padding:5px 12px;background:var(--y);color:#15171b;font:800 18px/1 var(--fd);transform:skewX(-12deg)}
+.nw-date{font:700 16px/1 var(--fb);color:#fff}
+.nw .nw-title{margin:14px 16px 6px;font:800 40px/1 var(--fd);letter-spacing:-.015em;color:var(--txt)}
+.nw-list{display:flex;flex-direction:column;gap:14px;padding:10px 16px 0}
+.nw-it{display:grid;grid-template-columns:1fr;border:2px solid var(--line);border-radius:14px;background:var(--box);overflow:hidden}
+.nw-it:first-child{border-color:var(--y)}
+.nw-pic{position:relative;aspect-ratio:16/8;background:#0c0e12;overflow:hidden}
+.nw-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.nw-n{position:absolute;left:0;top:12px;padding:4px 14px 4px 12px;background:var(--red);color:#fff;font:800 22px/1 var(--fd);clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
+.nw-tx{padding:12px 14px 14px}
+.nw .nw-tx h3{margin:0 0 4px;font:800 24px/1.05 var(--fd);color:var(--txt)}
+.nw-tx p{margin:0;font:500 16px/1.42 var(--fb);color:var(--txt)}
+.nw-try{margin-top:10px;padding:9px 18px;border:0;border-radius:9px;background:var(--card);color:var(--y);font:800 18px/1 var(--fd);cursor:pointer;box-shadow:inset 0 0 0 2px var(--y)}
+.nw-old{margin:22px 16px 0;padding-top:16px;border-top:2px solid var(--line)}
+.nw .nw-old h3{margin:0 0 10px;font:800 24px/1 var(--fd)}
+.nw-row{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:8px;border:2px solid var(--line);border-radius:12px;background:var(--box);color:var(--txt);text-align:left;cursor:pointer}
+.nw-row img{width:96px;height:54px;object-fit:cover;border-radius:7px;flex:none}
+.nw-row span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nw-row em{font:700 14px/1.2 var(--fb);font-style:normal;color:var(--y)}
+.nw-row b{font:800 20px/1.05 var(--fd)}
+.nw-foot{flex:none;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);background:var(--bg);border-top:1px solid var(--line)}
+.nw-go{width:100%;padding:15px;border:0;border-radius:12px;background:var(--y);color:#15171b;font:800 26px/1 var(--fd);cursor:pointer;box-shadow:0 5px 0 var(--yd)}
+.nw button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (min-width:700px){.nw-sheet{height:calc(100% - 40px);margin-top:20px;border-radius:16px;overflow:hidden;border:2px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){.nw-sheet{animation:none}}

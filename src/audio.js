@@ -25,6 +25,32 @@ function seamlessLoop(ctx, source, fadeSeconds = 0.12) {
   }
   return loop;
 }
+// Chirrido de neumático de kart: tono de ~1,3 kHz que vibra (stick-slip de la goma), con armónicos y un poco de aspereza.
+// Se genera una vez en un búfer en bucle; la velocidad de reproducción sube con el deslizamiento.
+function squealNode(ctx, out) {
+  const sr = ctx.sampleRate, n = Math.floor(sr * 2.4), fade = Math.floor(sr * 0.12), buf = ctx.createBuffer(1, n + fade, sr), d = buf.getChannelData(0);
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const knots = (k) => Array.from({ length: k }, () => rnd() * 2 - 1);
+  const smooth = (arr, u) => { const k = arr.length, x = (u % 1) * k, i = Math.floor(x), f = x - i, a = arr[i % k], b = arr[(i + 1) % k], e = f * f * (3 - 2 * f); return a + (b - a) * e; };
+  const fm = knots(9), am = knots(48), rough = knots(300);
+  let ph = 0, lp = 0;
+  for (let i = 0; i < n + fade; i++) {
+    const u = i / n, f = 1320 * (1 + 0.07 * smooth(fm, u) + 0.012 * Math.sin(u * Math.PI * 2 * 17));
+    ph += (Math.PI * 2 * f) / sr;
+    const tone = Math.sin(ph) * 0.6 + Math.sin(ph * 2 + 0.4) * 0.22 + Math.sin(ph * 3 + 1.1) * 0.1;
+    const env = 0.62 + 0.38 * smooth(am, u), rasp = 1 + 0.35 * smooth(rough, u);
+    lp += ((rnd() * 2 - 1) - lp) * 0.35;
+    d[i] = (tone * rasp + lp * 0.18) * env * 0.5;
+  }
+  for (let i = 0; i < fade; i++) { const k = i / fade; d[i] = d[i] * k + d[n + i] * (1 - k); } // cierre del bucle sin chasquido
+  const loop = ctx.createBuffer(1, n, sr); loop.getChannelData(0).set(d.subarray(0, n));
+  const s = ctx.createBufferSource(); s.buffer = loop; s.loop = true;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 600; hp.Q.value = 0.5;
+  const lo = ctx.createBiquadFilter(); lo.type = 'lowpass'; lo.frequency.value = 5200; lo.Q.value = 0.4;
+  const g = ctx.createGain(); g.gain.value = 0;
+  s.connect(hp); hp.connect(lo); lo.connect(g); g.connect(out); s.start();
+  return { s, g };
+}
 export class Sound {
   constructor() { this.ctx = null; this.muted = false; this.ok = false; this.engineSource = null; this.engineCar = null; this.engineToken = 0; this.vol = { master: 1, music: 0.7, engine: 0.65 }; this.engineOn = true; this.music = null; this.requestedCar = null; this.engineRpm = 0.22; this.lastAudioTime = 0; this.lastMsg = null; this.lastMsgT = 0; }
   init(carId) {
@@ -48,6 +74,7 @@ export class Sound {
       this.noise = buf;
       const nz = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.master); s.start(); return { g, b }; };
       this.skid = nz('bandpass', 1500, 4);
+      this.squeal = squealNode(ctx, this.master); // chirrido de goma de kart al patinar (tonal, como en un indoor)
       this.wind = nz('lowpass', 400, 0.4);
       this.rain = nz('lowpass', 1150, 0.35); // cuerpo de la lluvia
       this.rainHi = nz('highpass', 2400, 0.4); // siseo de las gotas al caer sobre el asfalto
@@ -111,7 +138,7 @@ export class Sound {
     if (this.engineGain) this.engineGain.gain.setTargetAtTime(on ? 0.6 * this.vol.engine : 0, t, on ? 0.08 : 0.04);
     if (!on) {
       if (this.engineSource) this.engineSource.gain.gain.setTargetAtTime(0, t, 0.04);
-      for (const n of [this.wind, this.rain, this.rainHi, this.spray, this.gravel, this.skid]) if (n) n.g.gain.setTargetAtTime(0, t, 0.05);
+      for (const n of [this.wind, this.rain, this.rainHi, this.spray, this.gravel, this.skid, this.squeal]) if (n) n.g.gain.setTargetAtTime(0, t, 0.05);
     }
   }
   // Al elegir coche en el garaje: arranque del motor, un par de acelerones, desacelera y se queda al ralentí bajito hasta que stopPreview()
@@ -186,7 +213,16 @@ export class Sound {
     this.skid.b.frequency.setTargetAtTime(tireTone, t, 0.18);
     const offroad = p.offroadFactor || (p.offroad ? 1 : 0);
     this.gravel.g.gain.setTargetAtTime(Math.min(0.035, r * 0.035 * offroad), t, 0.16);
-    this.skid.g.gain.setTargetAtTime(Math.max(0, Math.min(1, (p.slip - 2.5) / 8)) * (p.air ? 0 : 0.085) + (p.onKerb ? 0.035 * r : 0) + (0.022 * r * offroad), t, 0.08);
+    // asfalto: el patinazo es sobre todo el chirrido tonal; el soplido de ruido queda de fondo. En tierra, hierba o nieve no chirría
+    const hard = !p.air && offroad < 0.3 && !{ snow: 1, ice: 1, dirt: 1, gravel: 1, grass: 1, sand: 1 }[p.surface], wetK = p.weather === 'rain' ? 0.35 : 1;
+    const slipK = Math.max(0, Math.min(1, (p.slip - 1.6) / 5)), lockK = p.speed > 9 ? Math.max(0, Math.min(1, (p.brake - 0.65) / 0.35)) * Math.min(1, p.speed / 25) * 0.55 : 0;
+    const sq = hard ? Math.min(1, slipK + lockK) : 0;
+    if (this.squeal) {
+      this.squeal.g.gain.setTargetAtTime(sq * sq * 0.075 * wetK, t, sq > (this.sqPrev || 0) ? 0.05 : 0.11);
+      this.squeal.s.playbackRate.setTargetAtTime(0.86 + slipK * 0.22 + Math.min(1, p.speed / 30) * 0.08 - (wetK < 1 ? 0.12 : 0), t, 0.12);
+      this.sqPrev = sq;
+    }
+    this.skid.g.gain.setTargetAtTime(Math.max(0, Math.min(1, (p.slip - 2.5) / 8)) * (p.air ? 0 : hard ? 0.035 : 0.085) + (p.onKerb ? 0.035 * r : 0) + (0.022 * r * offroad), t, 0.08);
   }
   beep(freq, dur = 0.15, vol = 0.12, type = 'sine') {
     if (!this.ok) return;

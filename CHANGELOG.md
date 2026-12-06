@@ -4,6 +4,12 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.157
+- Los circuitos de karts nuevos ya no llevan «(test)» en el nombre.
+- Prevuelta de la contrarreloj más corta (125 m, unos 5 s) y a ritmo de carrera: al salir se busca el último tramo recto antes de la meta y el piloto automático te suelta ahí, nunca en plena curva.
+- Chirrido de neumáticos de kart al derrapar o frenar fuerte: tono generado que vibra como la goma en un indoor, suave y solo en asfalto (más apagado con lluvia; en tierra, hierba o nieve no suena).
+- Pantalla de novedades: sale sola al entrar tras una actualización, con fotos reales del juego y un botón «Pruébalo» en cada punto. Botón de chispas en la cabecera (con punto rojo si hay algo sin ver) para verla y repasar las anteriores.
+
 ## 0.0.156
 - Ficha del circuito: en vez del mapa, un vídeo en bucle grabado desde un helicóptero que da la vuelta alrededor del circuito (los 22). El trazado queda pequeño en la esquina. Si el vídeo no carga, vuelve el mapa.
 

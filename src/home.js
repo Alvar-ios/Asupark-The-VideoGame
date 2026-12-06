@@ -225,5 +225,5 @@ export function initHome(ctx) {
   function refreshAll() { champSig = ''; paintMoney(); MI.paintTab(); render(); }
   go('race');
   paintCode();
-  return { go, refresh: refreshAll };
+  return { go, refresh: refreshAll, openTrack };
 }

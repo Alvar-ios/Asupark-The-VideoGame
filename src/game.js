@@ -18,6 +18,7 @@ import { buildPilot, pilotFit, STEER_TURN, SUIT_DEFAULT } from './pilot.js';
 import { loadTrackModel } from './trackmodel.js';
 import { packGhost, splitGhost } from './ghostlook.js';
 import { watchUpdates } from './update.js';
+import { initNews } from './news.js';
 import { createBoxShow } from './box3d.js';
 import { walletHtml } from './shop.js';
 import { timeRows } from './times.js';
@@ -706,7 +707,8 @@ async function startRace(restart = false) {
     order.forEach((c, k) => { c.grid = k + 1; if (c !== player) c.ai.skill = c.ai.base; placeCar(c, tr, -7 - 10 * (k >> 1), (k & 1 ? 1 : -1) * latG, 0); });
     S.ghostBest = null;
   } else {
-    placeCar(player, tr, ti.th.model ? -170 : -260, 0, 18); S.auto = true; S.autoAi = { lane: 0, skill: AI_TOP * 0.5 }; flashCount(''); showMsg('PILOTO AUTOMÁTICO', 4200, 'cy'); // contrarreloj: salida lanzada, el crono arranca al cruzar la meta
+    placeCar(player, tr, ti.th.model ? -115 : -125, 0, 24); S.auto = true; S.autoAi = { lane: 0, skill: AI_TOP * 0.78 }; // prevuelta corta y a ritmo
+    S.releaseD = null; for (let d = -12; d >= -105; d -= 2) if (straightAhead(tr, d, 22, 0.02)) { S.releaseD = d; break; } // suelta en el último tramo recto antes de la meta (aunque luego quede una curva que haces tú) flashCount(''); showMsg('PILOTO AUTOMÁTICO', 4200, 'cy'); // contrarreloj: salida lanzada, el crono arranca al cruzar la meta
     migrateGroupBest(ti.key + '.' + tr.seed, type.group);
     const rec = S.ghostRecs && S.ghostRecs.g, trec = S.ghostRecs && S.ghostRecs.t; // gris: tu mejor vuelta, dorado: la mejor del circuito
     const sameG = !!(rec && trec && Math.abs(rec.time - trec.time) < 1e-6), showGray = sel.ghostMine !== false, showGold = sel.ghostBest !== false;
@@ -928,7 +930,7 @@ function stepAll() {
   }
   trackSectors(p);
   if (!p.finished && p.D >= 0) { const k = Math.floor((p.D % tr.len) / 10); if (S.curProf[k] < 0) S.curProf[k] = S.t - p.lapStart; }
-  if (S.auto && S.mode === 'tt' && p.D < 0 && -p.D / Math.max(20, p.speed) <= (S.th.model ? 3.5 : 6.5)) { S.auto = false; S.autoHandT = S.t; showMsg('¡TU CONTROL! ACELERA', 1800, 'cy'); } // contrarreloj: el piloto automático suelta unos segundos antes de la meta para que llegues lanzado
+  if (S.auto && S.mode === 'tt' && p.D < 0 && (S.releaseD != null ? p.D >= S.releaseD : -p.D / Math.max(15, p.speed) <= 1.6)) { S.auto = false; S.autoHandT = S.t; showMsg('¡TU CONTROL! ACELERA', 1800, 'cy'); } // contrarreloj: el piloto automático suelta unos segundos antes de la meta para que llegues lanzado
   if (S.auto && S.mode === 'tt' && p.D >= 0) { S.auto = false; flashCount('¡YA!'); }
   if (S.mode === 'tt' && !p.crossed && p.D >= 0) { p.crossed = true; p.lapStart = S.t; S.curProf.fill(-1); S.ghostRec = []; S.deltaS = null; }
   if (S.mode === 'tt' && p.crossed && !p.finished && S.step % 3 === 0) S.ghostRec.push(p.x, p.y, p.z, p.psi);
@@ -1287,6 +1289,8 @@ function markTire(c, lift = 0.07) {
 }
 
 // ---------- cámara ----------
+// ¿los próximos m metros son recta? Para soltar el piloto automático donde no pille una curva
+function straightAhead(tr, D, m, kMax = 0.011) { const i0 = Math.floor((((D % tr.len) + tr.len) % tr.len) / tr.ds); for (let k = 0; k * tr.ds <= m; k++) if (tr.absK[(i0 + k) % tr.N] > kMax) return false; return true; }
 function updateCamera(dt, snap) {
   const c = S.player; if (!c || S.camHold) return; // camHold: cámara fija (capturas de prueba)
   const a = S.alpha == null ? 1 : S.alpha;
@@ -1734,6 +1738,8 @@ BOX = createBoxShow({ renderer, eco, helmetSvg, equip: equipItem, MOBILE, muted:
 APP = initHome({ $, acc, esc, LG, PF, helmetSvg, eco, walletHtml, box: BOX, equip: equipItem, isEquipped, code: codeApi, testMode: TEST_MODE, fmt, toast, carName, circuits: circuitCards, circuit: circuitInfo, rows: circuitRows, race: raceCircuit, daily: () => D, garage: garageApi, buildHelmets: () => { $('pname').value = lb.name; $('pname').disabled = !!lb.account; buildHelmetEditor(); } });
 initPwa();
 watchUpdates(() => S.state === 'racing' || S.state === 'countdown' || S.state === 'paused');
+const NEWS = initNews({ $, esc, isBusy: () => S.state !== 'menu' || $('menu').classList.contains('hidden') || !$('daily').classList.contains('hidden'), onGo: (g) => { if (g.startsWith('track:')) APP.openTrack(g.slice(6)); else if (g === 'daily') $('dailyCard').click(); else APP.go(g); } });
+NEWS.auto();
 initPush({ $, acc, esc });
 initUx({ $, acc }); initUiToggle();
 { const bt = $('boot'); if (bt) { bt.className = 'out'; setTimeout(() => bt.remove(), 450); } warmGlobe(); }
