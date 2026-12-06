@@ -19,6 +19,7 @@ import { buildModelWorld } from './trackmodel.js';
 import { genkPaddock } from './genkpaddock.js';
 import { sketchAmbience } from './sketchamb.js';
 import { kartVenue, isVenue } from './kartvenue.js';
+import { roadDetail, kerbRibs, kerbWear, vergeGrass } from './roadfx.js';
 
 const col = (hex) => new THREE.Color(hex);
 
@@ -926,8 +927,9 @@ function foldSafe(tr) {
     memo.set(key, v); return v;
   };
 }
+const greyish = (c) => { const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; return c.lerp(new THREE.Color(l, l, l * 1.02), 0.72); };
 function roadMesh(tr, th, stride = 1) {
-  const N = tr.N, hw = ROAD_HALF, L = WALL, isKart = th.deco === 'kart';
+  const N = tr.N, hw = ROAD_HALF, L = WALL, isKart = th.deco === 'kart', venue = isVenue(th.id);
   const cycD = (a, b) => { const d = Math.abs(a - b); return Math.min(d, N - d); };
   const wetZone = !!(tr.rain && tr.rain.length), cWet = col(0x1a2430), cConcrete = col(0x9b988f); // microclima de lluvia: asfalto más oscuro y húmedo en esos tramos
   const effectiveStride = stride;
@@ -940,7 +942,7 @@ function roadMesh(tr, th, stride = 1) {
   const gravelData = { pos: [], colors: [], uvs: [] };
   const edgeData = { pos: [], colors: [], uvs: [] };
 
-  const cRoad = col(th.road), cRoad2 = col(th.road).multiplyScalar(0.92);
+  const cRoad = venue ? greyish(col(th.road)) : col(th.road), cRoad2 = cRoad.clone().multiplyScalar(0.92); // karts: el asfalto es gris; del color del tema solo queda un matiz
   const cGrass = col(th.grass), cDirt = col(th.dirt);
   const k1 = col(th.kerb1).multiplyScalar(0.9), k2 = col(th.kerb2).multiplyScalar(0.92);
   const yel = col(0xffc400), blk = col(0x222222);
@@ -1027,7 +1029,7 @@ function roadMesh(tr, th, stride = 1) {
             ? (Math.floor(s / 3.4) % 2 === 0 ? col(0x545863) : col(0x363941))
             : col(0x363941);
         } else {
-          color = Math.floor(s / 24) % 2 ? cRoad : cRoad2;
+          color = venue ? cRoad.clone().multiplyScalar(0.95 + 0.05 * Math.sin(s * 0.021 + 1.3) * Math.sin(s * 0.0071 + b)) : Math.floor(s / 24) % 2 ? cRoad : cRoad2; // karts: sin bandas, solo variación suave
           if (wetZone) { const rk = rainAt(tr, s); if (rk > 0.02) color = color.clone().lerp(cWet, 0.5 * rk).multiplyScalar(1 - 0.28 * rk); }
           const zn = zoneAt(tr, s);
           if (zn && zn.w > 0.5 && zn.key !== 'asphalt') {
@@ -1090,23 +1092,24 @@ function roadMesh(tr, th, stride = 1) {
   const roadMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true, side: THREE.DoubleSide,
     roughness: roadRough, metalness: roadMetal, envMapIntensity: envInt, map: rTex,
-    ...(th.rally ? { bumpMap: rTex, bumpScale: 2.2 } : {})
+    ...(th.rally ? { bumpMap: rTex, bumpScale: 2.2 } : venue && th.roadImage ? { bumpMap: rTex, bumpScale: 0.6 } : {}) // relieve del grano del asfalto
   });
 
   const kerbMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true, side: THREE.DoubleSide,
     roughness: isKart ? 0.45 : 0.68, metalness: 0.02,
-    map: isKart || th.privateClub || th.rally ? null : kerbTex(), envMapIntensity: 0.22, flatShading: isKart
+    map: venue ? kerbWear() : isKart || th.privateClub || th.rally ? null : kerbTex(), envMapIntensity: 0.22, flatShading: isKart,
+    ...(venue ? { normalMap: kerbRibs(), normalScale: new THREE.Vector2(1.3, 1.3) } : {}) // pianos con costillas y pintura gastada
   });
 
   const gravelMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true, side: THREE.DoubleSide,
-    roughness: 0.95, metalness: 0.01, map: th.runoffCol != null ? null : gravelTex()
+    roughness: 0.95, metalness: 0.01, map: venue && !tr.rg ? vergeGrass() : th.runoffCol != null ? null : gravelTex()
   });
 
   const edgeMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true, side: THREE.DoubleSide,
-    roughness: 0.92, metalness: 0.01
+    roughness: 0.92, metalness: 0.01, ...(venue ? { map: vergeGrass(), bumpMap: vergeGrass(), bumpScale: 2 } : {}) // arcén con franjas de cortacésped
   });
 
   const group = new THREE.Group();
@@ -2898,6 +2901,7 @@ export function buildWorld(tr, th, opt = {}) {
 
   computeWalk(tr, th);
   const road = roadMesh(tr, th, q.stride); scene.add(road);
+  if (isVenue(th.id)) roadDetail(tr, th, scene, q); // goma, frenadas, gravilla, polvo, parches y sombras en el asfalto
   { const wm = walkwayMesh(tr, th, q.stride, foldSafe(tr)); if (wm) scene.add(wm); }
   for (const t of tr.tunnels || []) scene.add(tunnelMesh(tr, t, th));
   trackFeatures(tr, th, scene, q);

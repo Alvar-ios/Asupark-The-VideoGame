@@ -4,6 +4,13 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.160
+- Asfalto más realista en los 13 circuitos de karts inventados (no en los de modelo 3D): gris (del color del tema solo queda un matiz), con relieve en el grano de la textura y sin las franjas de color cada 24 m.
+- Pista usada (nuevo `roadfx.js`): goma oscura en la trazada de la IA (más en las curvas), marcas de frenada antes de las curvas cerradas, gravilla de goma fuera de la trazada, polvo en los bordes, parches de asfalto nuevo y sombra al pie de barreras y vallas. De noche y al atardecer, charcos de luz cálida bajo las farolas.
+- Pianos con relieve ligero: costillas transversales cada 25 cm (mapa de normales) y pintura gastada con vetas de goma. La geometría y la física de los pianos no cambian.
+- Arcén con franjas de cortacésped y algo de relieve.
+- Novedades con un antes y ahora.
+
 ## 0.0.159
 - Repetición: botón «Grabar clip». Graba la vuelta entera en vídeo vertical 720×1280 (a 2× si dura más de 30 s) con la cámara cinemática, sin estelas, y los rótulos de la app: piano arriba, KartlosApp, el circuito en placa amarilla, la torre de pilotos y el crono. Acaba con una cartela con tu tiempo, «¿Me lo bates?» y la dirección del juego.
 - Al terminar: vista previa y botones «Compartir» (WhatsApp, Instagram o cualquier app, donde el móvil lo permita) y «Guardar vídeo». MP4 donde el navegador lo admite (WebM si no), unos 13 MB por 30 s.

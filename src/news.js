@@ -3,6 +3,14 @@
 // go: a dónde lleva «Pruébalo» ('track:<clave>', 'daily', 'garage', 'race').
 export const NEWS = [
   {
+    v: '0.0.160', date: '6 dic', title: 'Asfalto de verdad', hero: 'n160-hero.jpg',
+    items: [
+      { img: 'n160-before.jpg', h: 'Antes y ahora', p: 'Los trece circuitos de karts tienen asfalto gris con grano y relieve, sin las franjas de color de antes.', go: 'track:cala' },
+      { img: 'n160-rubber.jpg', h: 'Goma, frenadas y gravilla', p: 'La trazada se ve oscura de goma, hay marcas de frenada antes de las curvas cerradas y gravilla fuera de la línea.', go: 'track:olas' },
+      { img: 'n160-kerbs.jpg', h: 'Pianos con relieve', p: 'Costillas en los pianos, pintura gastada, polvo en los bordes y sombra al pie de las barreras. De noche, luz de las farolas en el suelo.', go: 'track:faro' },
+    ],
+  },
+  {
     v: '0.0.159', date: '6 dic', title: 'Graba tu vuelta y compártela', hero: 'n159-hero.jpg',
     items: [
       { img: 'n159-clip.jpg', h: 'Clip vertical para redes', p: 'En la repetición pulsa «Grabar clip»: tu vuelta entera en vídeo vertical, con cámaras de TV, tu tiempo y los de tus rivales.', go: 'track:puerto' },
