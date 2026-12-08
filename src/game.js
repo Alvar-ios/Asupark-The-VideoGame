@@ -898,23 +898,25 @@ function showRaceBanner(label, value, detail = '', cls = '') {
 
 // ---------- simulación ----------
 function carCollide(a, b) {
-  if (!a.net && !b.net) return carCollide0(a, b);
+  if (!a.net && !b.net) return carCollide0(a, b, 1);
   const sa = a.net && [a.x, a.z, a.vx, a.vz, a.yawRate], sb = b.net && [b.x, b.z, b.vx, b.vz, b.yawRate];
-  carCollide0(a, b);
+  carCollide0(a, b, 0.6); // contra un amigo, más suave aún: su kart lo mueve su móvil y el roce llega con retraso
   if (sa) [a.x, a.z, a.vx, a.vz, a.yawRate] = sa; if (sb) [b.x, b.z, b.vx, b.vz, b.yawRate] = sb;
 }
-function carCollide0(a, b) {
+// choque entre karts, suave: se separan poco a poco (no de golpe), casi sin rebote y con un giro pequeño
+function carCollide0(a, b, k) {
   const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, min = 1.9;
   if (d2 >= min * min || d2 < 1e-6 || Math.abs(a.y - b.y) > 1.6) return;
-  const d = Math.sqrt(d2), nx = dx / d, nz = dz / d, over = min - d;
-  a.x -= nx * over * 0.5; a.z -= nz * over * 0.5; b.x += nx * over * 0.5; b.z += nz * over * 0.5;
+  const d = Math.sqrt(d2), nx = dx / d, nz = dz / d, over = min - d, push = over * 0.3;
+  a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push;
   const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
   if (rv < 0) {
-    const invA = 1 / (a.mass || 1450), invB = 1 / (b.mass || 1450), j = -(1 + 0.18) * rv / (invA + invB);
+    const invA = 1 / (a.mass || 1450), invB = 1 / (b.mass || 1450), j = -(1 + 0.02) * rv / (invA + invB) * 0.65 * k;
     a.vx -= j * invA * nx; a.vz -= j * invA * nz; b.vx += j * invB * nx; b.vz += j * invB * nz;
-    a.yawRate += (nz * a.steer - nx * a.vl * 0.015) * Math.min(0.7, -rv * 0.025);
-    b.yawRate -= (nz * b.steer - nx * b.vl * 0.015) * Math.min(0.7, -rv * 0.025);
-    if (-rv > 3) { a.events.push({ t: 'bump', v: -rv, side: -Math.sign(a.vl || a.steer || 1) }); b.events.push({ t: 'bump', v: -rv, side: Math.sign(b.vl || b.steer || 1) }); }
+    const yk = Math.min(0.25, -rv * 0.01) * k;
+    a.yawRate += (nz * a.steer - nx * a.vl * 0.015) * yk;
+    b.yawRate -= (nz * b.steer - nx * b.vl * 0.015) * yk;
+    if (-rv > 4.5) { a.events.push({ t: 'bump', v: -rv * 0.7, side: -Math.sign(a.vl || a.steer || 1) }); b.events.push({ t: 'bump', v: -rv * 0.7, side: Math.sign(b.vl || b.steer || 1) }); }
   }
 }
 

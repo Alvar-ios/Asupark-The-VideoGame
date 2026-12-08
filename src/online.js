@@ -2,7 +2,7 @@
 // Protocolo Phoenix por WebSocket, sin dependencias. Cada jugador simula su kart y envía su estado ~15 veces por
 // segundo; los demás lo ven interpolado con unos 120 ms de retraso. El que crea la sala (el de id más bajo) manda:
 // elige circuito y vueltas y da la salida cuando todos están en parrilla.
-const HELLO_MS = 1500, GONE_MS = 6000, SEND_MS = 66, DELAY_MS = 120, MAX_PLAYERS = 8;
+const HELLO_MS = 1500, GONE_MS = 6000, SEND_MS = 50, MIN_DELAY = 90, MAX_DELAY = 260, MAX_PLAYERS = 8;
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sin I ni O, que se confunden con 1 y 0
 
 function rtSocket(url, key) {
@@ -136,10 +136,19 @@ export function initOnline(ctx) {
       race.go = true; rt.emit('go', { race: race.id }); if (race.onGo) race.onGo();
     }
   }
+  // cada instantánea lleva la hora del móvil que la envía (ts); se estima el desfase entre relojes con el paquete
+  // más rápido de los últimos y se dibuja con un retraso que se adapta a lo irregular que llegue la red
   function pushSnap(c, p) {
-    const b = c.net.buf, now = performance.now();
-    b.push({ t: now, ...p }); if (b.length > 40) b.splice(0, b.length - 40);
-    c.net.last = now;
+    const n = c.net, now = performance.now();
+    if (p.ts == null) return;
+    const off = now - p.ts;
+    n.offs.push(off); if (n.offs.length > 90) n.offs.shift();
+    const lo = Math.min(...n.offs);
+    n.off = n.off == null ? lo : n.off + (lo - n.off) * 0.1; // desfase suave: no da saltos
+    const late = off - lo; n.jit = n.jit == null ? late : n.jit * 0.95 + Math.max(late, n.jit * 0.5) * 0.05;
+    const b = n.buf; if (b.length && p.ts <= b[b.length - 1].ts) return; // repetidos o desordenados
+    b.push(p); if (b.length > 60) b.shift();
+    n.last = now;
   }
   function onPeerLeft(id) {
     if (!race) return; const c = race.cars.get(id);
@@ -197,7 +206,7 @@ export function initOnline(ctx) {
     inRoom: () => !!code,
     myId,
     // la partida llama a esto al crear los karts de los demás
-    bindCar(id, c) { if (race) { c.net = { buf: [], last: 0, gone: false }; race.cars.set(id, c); } },
+    bindCar(id, c) { if (race) { c.net = { buf: [], offs: [], off: null, jit: null, last: 0, gone: false }; race.cars.set(id, c); } },
     // el kart local llega a la parrilla (cuenta atrás): avisa y espera la salida
     ready(onGo) {
       if (!race) return; race.onGo = onGo; race.readySelf = true; race.readyAt = Date.now();
@@ -210,24 +219,37 @@ export function initOnline(ctx) {
     send(c, raceT) {
       if (!race || !rt) return; const now = performance.now(); if (now - race.sendT < SEND_MS) return; race.sendT = now;
       const r2 = (v) => Math.round(v * 100) / 100;
-      rt.emit('st', { r: race.id, id: myId, x: r2(c.x), y: r2(c.y), z: r2(c.z), psi: Math.round(c.psi * 1000) / 1000, v: r2(c.speed), D: r2(c.D), s: Math.round(c.steer * 100) / 100, th: Math.round(c.throttle * 10) / 10, br: Math.round(c.brake * 10) / 10, air: c.air ? 1 : 0, lp: c.lapsDone, fin: c.finished ? 1 : 0, ft: c.finished ? r2(c.finishTime) : 0, bl: c.bestLap != null ? r2(c.bestLap) : null, t: r2(raceT) });
+      rt.emit('st', { r: race.id, id: myId, ts: Math.round(now), vx: r2(c.vx), vz: r2(c.vz), vy: r2(c.vy || 0), x: r2(c.x), y: r2(c.y), z: r2(c.z), psi: Math.round(c.psi * 1000) / 1000, v: r2(c.speed), D: r2(c.D), s: Math.round(c.steer * 100) / 100, th: Math.round(c.throttle * 10) / 10, br: Math.round(c.brake * 10) / 10, air: c.air ? 1 : 0, lp: c.lapsDone, fin: c.finished ? 1 : 0, ft: c.finished ? r2(c.finishTime) : 0, bl: c.bestLap != null ? r2(c.bestLap) : null, t: r2(raceT) });
     },
-    // coloca un kart remoto: interpolación entre las dos instantáneas que rodean (ahora - 120 ms)
+    // coloca un kart remoto: curva de Hermite entre las dos instantáneas que rodean el instante dibujado (posición y
+    // velocidad de cada una), así las curvas salen redondas aunque lleguen ~20 por segundo
     apply(c) {
-      const b = c.net.buf; c.px = c.x; c.py = c.y; c.pz = c.z; c.ppsi = c.psi;
-      if (!b.length) return null;
-      const tt = performance.now() - DELAY_MS;
-      let a = b[0], z = b[b.length - 1], k = 0;
-      if (tt <= a.t) z = a;
-      else if (tt >= z.t) { a = z; k = Math.min(0.25, (tt - z.t) / 1000); } // sin datos nuevos: extrapola un poco
-      else { for (let i = b.length - 1; i > 0; i--) if (b[i - 1].t <= tt) { a = b[i - 1]; z = b[i]; break; } }
-      if (a !== z) {
-        const f = (tt - a.t) / Math.max(1, z.t - a.t), wp = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
-        c.x = a.x + (z.x - a.x) * f; c.y = a.y + (z.y - a.y) * f; c.z = a.z + (z.z - a.z) * f; c.psi = a.psi + wp(z.psi - a.psi) * f; c.D = a.D + (z.D - a.D) * f; c.speed = a.v + (z.v - a.v) * f;
+      const n = c.net, b = n.buf; c.px = c.x; c.py = c.y; c.pz = c.z; c.ppsi = c.psi;
+      if (!b.length || n.off == null) return null;
+      const delay = Math.min(MAX_DELAY, Math.max(MIN_DELAY, SEND_MS * 1.6 + (n.jit || 0) * 2.5));
+      n.delay = n.delay == null ? delay : n.delay + (delay - n.delay) * 0.02; // el retraso cambia despacio, sin tirones
+      const tt = performance.now() - n.off - n.delay; // instante a dibujar, en el reloj del otro móvil
+      const wp = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+      let a = b[0], z = b[b.length - 1];
+      let x, y, zz, psi, D, v;
+      if (tt <= a.ts) { x = a.x; y = a.y; zz = a.z; psi = a.psi; D = a.D; v = a.v; z = a; }
+      else if (tt >= z.ts) { // sin datos nuevos: sigue con su velocidad como mucho 0,3 s
+        const k = Math.min(0.3, (tt - z.ts) / 1000);
+        x = z.x + (z.vx || 0) * k; y = z.y + (z.vy || 0) * k; zz = z.z + (z.vz || 0) * k; psi = z.psi; D = z.D + z.v * k; v = z.v;
       } else {
-        c.x = a.x + Math.sin(a.psi) * a.v * k; c.z = a.z + Math.cos(a.psi) * a.v * k; c.y = a.y; c.psi = a.psi; c.D = a.D + a.v * k; c.speed = a.v;
+        for (let i = b.length - 1; i > 0; i--) if (b[i - 1].ts <= tt) { a = b[i - 1]; z = b[i]; break; }
+        const T = (z.ts - a.ts) / 1000, f = (tt - a.ts) / (z.ts - a.ts), f2 = f * f, f3 = f2 * f;
+        const h00 = 2 * f3 - 3 * f2 + 1, h10 = f3 - 2 * f2 + f, h01 = -2 * f3 + 3 * f2, h11 = f3 - f2;
+        const her = (p0, v0, p1, v1) => h00 * p0 + h10 * T * v0 + h01 * p1 + h11 * T * v1;
+        if (T > 0 && T < 0.5) { x = her(a.x, a.vx || 0, z.x, z.vx || 0); zz = her(a.z, a.vz || 0, z.z, z.vz || 0); }
+        else { x = a.x + (z.x - a.x) * f; zz = a.z + (z.z - a.z) * f; }
+        y = a.y + (z.y - a.y) * f; psi = a.psi + wp(z.psi - a.psi) * f; D = a.D + (z.D - a.D) * f; v = a.v + (z.v - a.v) * f;
       }
-      c.vx = Math.sin(c.psi) * c.speed; c.vz = Math.cos(c.psi) * c.speed; c.steer = z.s || 0; c.throttle = z.th || 0; c.brake = z.br || 0; c.air = !!z.air; c.lapsDone = z.lp || 0;
+      // si llega un dato que corrige mucho (red cortada), se mezcla en unos frames en vez de teletransportar
+      if (n.has && Math.hypot(x - c.x, zz - c.z) < 12) { const m = 0.55; c.x += (x - c.x) * m; c.y += (y - c.y) * m; c.z += (zz - c.z) * m; c.psi += wp(psi - c.psi) * m; }
+      else { c.x = x; c.y = y; c.z = zz; c.psi = psi; if (!n.has) { c.px = x; c.py = y; c.pz = zz; c.ppsi = psi; } }
+      n.has = true; c.D = D; c.speed = v;
+      c.vx = Math.sin(c.psi) * v; c.vz = Math.cos(c.psi) * v; c.steer = z.s || 0; c.throttle = z.th || 0; c.brake = z.br || 0; c.air = !!z.air; c.lapsDone = z.lp || 0;
       if (z.bl != null) c.bestLap = z.bl;
       return z;
     },

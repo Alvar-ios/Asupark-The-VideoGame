@@ -4,6 +4,10 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.162
+- Carrera con amigos: el kart del otro ya no va a tirones. Cada posición lleva la hora a la que se envió (antes, la de llegada, y la red las entrega a trompicones), el retraso se adapta solo a cómo llegue la red (90 a 260 ms), se envía 20 veces por segundo y la trayectoria se dibuja en curva con la velocidad de cada punto. Si se corta un momento, sigue con su velocidad y se recoloca suave.
+- Choques entre karts más suaves: se separan poco a poco en vez de salir despedidos, casi sin rebote y con mucho menos giro. Contra el kart de un amigo, todavía más suave.
+
 ## 0.0.161
 - Carrera con amigos en directo (nuevo `online.js`): en la ficha de cada circuito, «Carrera con amigos» crea una sala con un código de 4 letras y un enlace para compartir (`?sala=CODIGO`). Hasta 8 pilotos.
 - El anfitrión (quien crea la sala) elige el circuito y 3, 5 u 8 vueltas, y da la salida. La cuenta atrás espera a que todos estén en parrilla y arranca a la vez en todos los móviles.
