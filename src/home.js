@@ -98,6 +98,8 @@ export function initHome(ctx) {
       <button type="button" class="kx-kartline" data-a="garage"><img id="kxLineImg" data-noblur alt=""><span><b>${esc(k.name)}</b><small>Dorsal ${garage.num()}</small></span><em>Cambiar</em></button>
       <button type="button" class="kx-cta" data-a="go">Salir a pista</button>
       <p class="kx-lead center">Salida lanzada y vueltas ilimitadas.</p>
+      <button type="button" class="kx-cta kx-cta2" data-a="friends">Carrera con amigos</button>
+      <p class="kx-lead center">En directo y a la vez: crea una sala y pasa el código.</p>
       <div id="kxTrackRows" class="kx-rows"></div>`;
     { const fly = box.querySelector('.kx-fly'), v = fly.querySelector('video'); if (!v) fly.classList.add('novid'); else { v.muted = true; v.onerror = () => fly.classList.add('novid'); v.play().catch(() => {}); } }
     garage.shot(240, 150).then((u) => { const im = $('kxLineImg'); if (im && u) im.src = u; });
@@ -112,6 +114,7 @@ export function initHome(ctx) {
     if (b.dataset.a === 'back') go('race');
     else if (b.dataset.a === 'garage') go('garage');
     else if (b.dataset.a === 'go') race(trackKey);
+    else if (b.dataset.a === 'friends') ctx.friends(trackKey);
   });
 
   // aviso mientras se cargan los modelos antes de salir

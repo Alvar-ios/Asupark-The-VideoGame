@@ -36,6 +36,7 @@ html.ui2 #app :is(h1,h2,h3){color:var(--txt);text-transform:none}
 /* botón principal: amarillo de box, con canto */
 #app .kx-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:10px;background:var(--y);color:#15171b;box-shadow:0 4px 0 var(--yd);font-size:24px;line-height:1.1;margin-bottom:4px;transition:transform .35s var(--spring)}
 #app .kx-cta:active{transform:translateY(3px);box-shadow:0 1px 0 var(--yd)}
+#app .kx-cta.kx-cta2{background:transparent;color:var(--y);box-shadow:inset 0 0 0 2px var(--y);margin-top:14px;font-size:20px;min-height:48px}
 #app .kx-cta:disabled{opacity:.6}
 
 /* ---------- las tres zonas de «Correr», cada una con su delineado ---------- */

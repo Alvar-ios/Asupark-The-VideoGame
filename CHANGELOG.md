@@ -4,6 +4,12 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.161
+- Carrera con amigos en directo (nuevo `online.js`): en la ficha de cada circuito, «Carrera con amigos» crea una sala con un código de 4 letras y un enlace para compartir (`?sala=CODIGO`). Hasta 8 pilotos.
+- El anfitrión (quien crea la sala) elige el circuito y 3, 5 u 8 vueltas, y da la salida. La cuenta atrás espera a que todos estén en parrilla y arranca a la vez en todos los móviles.
+- Cada uno conduce su kart y ve a los demás en pista, con su color, nombre y bandera en la torre de posiciones. Al acabar, clasificación por tiempo de llegada y «Volver a la sala» para la revancha.
+- Va por Supabase Realtime (canal de difusión con la clave pública), sin servidor nuevo. Los demás se ven con unos 120 ms de retraso; los choques solo te empujan a ti.
+
 ## 0.0.160
 - Asfalto más realista en los 13 circuitos de karts inventados (no en los de modelo 3D): gris (del color del tema solo queda un matiz), con relieve en el grano de la textura y sin las franjas de color cada 24 m.
 - Pista usada (nuevo `roadfx.js`): goma oscura en la trazada de la IA (más en las curvas), marcas de frenada antes de las curvas cerradas, gravilla de goma fuera de la trazada, polvo en los bordes, parches de asfalto nuevo y sombra al pie de barreras y vallas. De noche y al atardecer, charcos de luz cálida bajo las farolas.

@@ -9,6 +9,7 @@ import { waShare, inviteUrl, WA_ICON } from './share.js';
 import { initLeagues } from './leagues.js';
 import { createReplay } from './replay.js';
 import { initHome } from './home.js';
+import { initOnline } from './online.js';
 import { initPwa } from './pwa.js';
 import { initPush } from './push.js';
 import { initUx, toastEl } from './ux.js';
@@ -589,20 +590,24 @@ function makeField(ti) {
 }
 async function startRace(restart = false) {
   if (S.daily && restart) return; // el reto del día no se puede reiniciar
+  if (S.online && restart) return; // carrera con amigos: la revancha la da el anfitrión desde la sala
   sound.stopPreview(true); // si no, su ralentí sigue pisando al motor en carrera (salidas desde el reto, que no pasan por el botón de correr)
   sound.init(CARS[sel.car].id);
   const gpMode = sel.mode === 'gp';
   if (gpMode && (!restart || !S.gp)) S.gp = { phase: 'quali', qBest: null, grid: null };
   if (!gpMode) S.gp = null;
-  S.mode = gpMode ? (S.gp.phase === 'race' ? 'race' : 'tt') : sel.mode; S.laps = S.daily ? S.daily.laps : gpMode ? (S.gp.phase === 'race' ? 5 : LAPS) : LAPS; S.nRiv = gpMode ? 5 : 3;
+  const OL = S.online;
+  S.mode = OL ? 'race' : gpMode ? (S.gp.phase === 'race' ? 'race' : 'tt') : sel.mode; S.laps = OL ? OL.laps : S.daily ? S.daily.laps : gpMode ? (S.gp.phase === 'race' ? 5 : LAPS) : LAPS; S.nRiv = gpMode ? 5 : 3;
   const ti0 = tracks[sel.track];
   if (gpMode && S.gp.phase === 'quali' && !S.gp.field) S.gp.field = makeField(ti0);
-  if (S.mode === 'race') { if (gpMode) S.rivalTypes = S.gp.field.map((f) => f.rt); else if (!restart || !S.rivalTypes) S.rivalTypes = pickRivals(S.nRiv); }
+  if (OL) S.rivalTypes = [];
+  else if (S.mode === 'race') { if (gpMode) S.rivalTypes = S.gp.field.map((f) => f.rt); else if (!restart || !S.rivalTypes) S.rivalTypes = pickRivals(S.nRiv); }
+  const olType = (pl) => CARS.find((c) => c.id === pl.car) || CARS[sel.car];
   if (gpMode && S.gp.phase === 'quali') CARS.filter((c) => c.group === CARS[sel.car].group).forEach((r) => loadCarAsset(r, false).catch(() => {})); // los rivales se van cargando mientras clasificas
   const button = $('startBtn'), previousLabel = button.textContent, status = $('modelStatus');
   button.disabled = true; button.classList.add('ld-btn'); button.innerHTML = lp(18) + 'Preparando el kart…'; status.hidden = true;
   const pt = CARS[sel.car], pool = CARS.filter((_, i) => i !== sel.car);
-  const need = [pt, ...(S.mode === 'race' ? S.rivalTypes : [])]; // los mismos rivales que luego se crean (antes no coincidían y la carrera se quedaba en «cargando»)
+  const need = [pt, ...(S.mode === 'race' ? S.rivalTypes : []), ...(OL ? OL.players.filter((pl) => !pl.me).map(olType) : [])]; // los mismos rivales que luego se crean (antes no coincidían y la carrera se quedaba en «cargando»)
   try { await ensureModels(need, pt); await loadSkin(skinOf()); const m = tracks[sel.track].th.model; if (m) await loadTrackModel(m); }
   catch (e) {
     console.error('No se pudo cargar un modelo de coche', e);
@@ -622,7 +627,7 @@ async function startRace(restart = false) {
   if (!restart) missionEvent('session');
   menuWorldFree();
   const ti = tracks[sel.track], tr = ti.tr, type = CARS[sel.car];
-  const sig = [sel.track, sel.car, sel.mode, S.gp && S.gp.phase, sel.diff, lookSig(), lb.helmet, kartNum()].join('|');
+  const sig = [sel.track, sel.car, sel.mode, S.gp && S.gp.phase, sel.diff, lookSig(), lb.helmet, kartNum(), OL ? OL.raceId : ''].join('|');
   const reuse = !!(restart && S.raceScene && S.sig === sig && S.scene);
   S.trackInfo = ti; S.tr = tr; S.th = ti.th;
   const weatherName = { rain: 'LLUVIA, PISTA MOJADA', snow: 'NIEVE, BAJA ADHERENCIA', dust: 'TIERRA, POLVO', dirt: 'TIERRA, POLVO', clear: 'ASFALTO, SECO' };
@@ -663,7 +668,14 @@ async function startRace(restart = false) {
     };
     const player = mkCar(type, paintOf(type), 'TÚ', true);
     S.player = player; S.cars = [player];
-    if (S.mode === 'race') {
+    if (OL) { // carrera con amigos: los demás karts los mueven sus dueños
+      for (const pl of OL.players) {
+        if (pl.me) { player.netId = pl.id; continue; }
+        const c = mkCar(olType(pl), pl.color || '#e5352b', pl.name || 'Piloto', false);
+        c.netId = pl.id; c.driver = { flag: pl.flag || 'es', helm: pl.helm || 'classic' }; c.code = (pl.name || 'PIL').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || 'PIL';
+        ONLINE.bindCar(pl.id, c); S.cars.push(c);
+      }
+    } else if (S.mode === 'race') {
       const rivals = S.rivalTypes, drivers = gpMode ? S.gp.field.map((f) => f.driver) : shuffled(DRIVERS).slice(0, rivals.length), diff = gpMode ? 1 : [0.92, 1, 1.05][sel.diff];
       rivals.forEach((rt, i) => {
         const d = drivers[i], c = mkCar(aiType(rt), new THREE.Color().setHSL((i * 0.61) % 1, 0.7, 0.55).getHex(), d.name, false);
@@ -698,13 +710,14 @@ async function startRace(restart = false) {
   if (S.mode === 'race') {
     // parrilla: en el Gran Premio manda la clasificación (tu mejor vuelta frente al tiempo de cada piloto); en carrera rápida sales último
     const rivals = S.cars.slice(1); let order;
-    if (gpMode) {
+    if (OL) order = S.cars.slice().sort((a, b) => (a.netId < b.netId ? -1 : 1)); // misma parrilla en todos los móviles
+    else if (gpMode) {
       const qt = new Map(rivals.map((c, i) => [c, S.gp.field[i].t]));
       qt.set(player, S.gp.qBest != null ? S.gp.qBest : 1e9);
       order = S.cars.slice().sort((a, b) => qt.get(a) - qt.get(b)); S.gp.grid = order.map((c) => ({ c, t: qt.get(c) }));
     } else order = rivals.concat([player]);
     const latG = Math.min(3.4, tr.half * 0.5);
-    order.forEach((c, k) => { c.grid = k + 1; if (c !== player) c.ai.skill = c.ai.base; placeCar(c, tr, -7 - 10 * (k >> 1), (k & 1 ? 1 : -1) * latG, 0); });
+    order.forEach((c, k) => { c.grid = k + 1; if (c !== player && c.ai) c.ai.skill = c.ai.base; placeCar(c, tr, -7 - 10 * (k >> 1), (k & 1 ? 1 : -1) * latG, 0); });
     S.ghostBest = null;
   } else {
     placeCar(player, tr, ti.th.model ? -115 : -125, 0, 24); S.auto = true; S.autoAi = { lane: 0, skill: AI_TOP * 0.78 }; // prevuelta corta y a ritmo
@@ -865,8 +878,8 @@ $('shareBtn').onclick = () => {
   waShare(`${line} en KartlosApp. ¿Me ganas?`, inviteUrl(acc.username));
 };
 $('replayBtn').onclick = () => openLapReplay();
-$('againBtn').onclick = () => { if (S.gp && S.gp.phase === 'quali' && S.state === 'finished') S.gp.phase = 'race'; startRace(true); };
-const toMenu = () => { HB.at = 0; if (S.daily && !S.daily.done) { endDaily(); return; } if (S.prevSel) { Object.assign(sel, S.prevSel); S.prevSel = null; } setView('home'); S.state = 'menu'; document.body.classList.remove('racing'); $('pause').classList.add('hidden'); $('results').classList.add('hidden'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('pbtn').classList.add('hidden'); $('rbtn').classList.add('hidden'); clearRace(); buildMenu(); $('menu').classList.remove('hidden'); $('menu').querySelector('.menu-scroll').scrollTop = 0; if (APP) APP.refresh(); };
+$('againBtn').onclick = () => { if (S.online) { toMenu(); return; } if (S.gp && S.gp.phase === 'quali' && S.state === 'finished') S.gp.phase = 'race'; startRace(true); };
+const toMenu = () => { if (S.online) { S.online = null; sel.mode = 'tt'; setTimeout(() => ONLINE.endRace(), 300); } HB.at = 0; if (S.daily && !S.daily.done) { endDaily(); return; } if (S.prevSel) { Object.assign(sel, S.prevSel); S.prevSel = null; } setView('home'); S.state = 'menu'; document.body.classList.remove('racing'); $('pause').classList.add('hidden'); $('results').classList.add('hidden'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('pbtn').classList.add('hidden'); $('rbtn').classList.add('hidden'); clearRace(); buildMenu(); $('menu').classList.remove('hidden'); $('menu').querySelector('.menu-scroll').scrollTop = 0; if (APP) APP.refresh(); };
 $('menuBtn').onclick = toMenu; $('menuBtn2').onclick = toMenu;
 
 function doReset() { const p = S.player; if (!p || p.finished) return; resetToTrack(p, S.tr); S.secInvalid = true; S.lapInvalid = true; S.flash = 0.4; sound.play('land', 2); }
@@ -885,6 +898,12 @@ function showRaceBanner(label, value, detail = '', cls = '') {
 
 // ---------- simulación ----------
 function carCollide(a, b) {
+  if (!a.net && !b.net) return carCollide0(a, b);
+  const sa = a.net && [a.x, a.z, a.vx, a.vz, a.yawRate], sb = b.net && [b.x, b.z, b.vx, b.vz, b.yawRate];
+  carCollide0(a, b);
+  if (sa) [a.x, a.z, a.vx, a.vz, a.yawRate] = sa; if (sb) [b.x, b.z, b.vx, b.vz, b.yawRate] = sb;
+}
+function carCollide0(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, min = 1.9;
   if (d2 >= min * min || d2 < 1e-6 || Math.abs(a.y - b.y) > 1.6) return;
   const d = Math.sqrt(d2), nx = dx / d, nz = dz / d, over = min - d;
@@ -903,7 +922,7 @@ function stepAll() {
   const tr = S.tr, env = S.th;
   const p = S.player;
   if (p.finished) { inp.throttle = 0.4; inp.brake = 0; inp.steer = 0;  }
-  if (S.waitRes && S.state === 'racing' && (S.cars.every((c) => c.finished) || S.t - S.finishedAt > 14)) { S.waitRes = false; showResults(); }
+  if (S.waitRes && S.state === 'racing' && (S.cars.every((c) => c.finished || (c.net && c.net.gone)) || S.t - S.finishedAt > (S.online ? 60 : 14))) { S.waitRes = false; showResults(); }
   // los rivales
   const aiIn = S.aiIn || (S.aiIn = { steer: 0, throttle: 0, brake: 0, drift: false });
   for (const c of S.cars) {
@@ -915,6 +934,9 @@ function stepAll() {
         stepCar(p, aiIn, H, tr, env);
       }
       else stepCar(p, inp, H, tr, env);
+    } else if (c.net) { // kart de un amigo: su posición llega por la red
+      const z = ONLINE.apply(c);
+      if (z && z.fin && !c.finished) { c.finished = true; c.finishTime = z.ft; S.finishOrder.push(c); }
     } else {
       const rb = clamp((p.D - c.D) / 320, -0.035, 0.06);
       c.ai.skill = c.ai.base * (1 + rb);
@@ -926,7 +948,9 @@ function stepAll() {
   for (let i = 0; i < S.cars.length; i++) for (let j = i + 1; j < S.cars.length; j++) carCollide(S.cars[i], S.cars[j]);
   S.t += H; S.step++;
   // vueltas y meta
+  if (S.online) ONLINE.send(p, S.t);
   for (const c of S.cars) {
+    if (c.net) continue;
     const done = Math.max(0, Math.floor(c.D / tr.len));
     if (done > c.lapsDone && !c.finished) {
       const lt = S.t - c.lapStart; c.lapStart = S.t; c.lapsDone = done;
@@ -1182,7 +1206,7 @@ function showResults() {
   const rank = order.indexOf(p) + 1;
   const benchLap = S.bench ? S.bench.lap : null;
   let extra = '';
-  $('againBtn').textContent = 'Otra vez';
+  $('againBtn').textContent = S.online ? 'Volver a la sala' : 'Otra vez';
   if (S.gp && S.gp.phase === 'quali') {
     const ti = S.trackInfo; if (!S.gp.field) S.gp.field = makeField(ti);
     const list = S.gp.field.map((f) => ({ n: f.driver.name, d: f.driver, t: f.t })).concat([{ n: 'TÚ', d: playerDrv(), t: S.gp.qBest != null ? S.gp.qBest : 1e9, me: 1 }]).sort((a, b) => a.t - b.t);
@@ -1541,7 +1565,7 @@ window.addEventListener('pointerdown', firstGesture); window.addEventListener('k
 
 // ---------- clasificación ----------
 const BD = { track: 0, group: 'all' };
-let APP = null, BOX = null;
+let APP = null, BOX = null, ONLINE = null;
 const boardRow2 = (r, best) => `<tr class="${r.you ? 'me ' : ''}${r.rank <= 3 ? 'p' + r.rank : ''}"><td class="rk"><i>${r.rank}</i></td><td class="nm"><b>${r.you ? drvIc(playerDrv(), 1) : ''}<span>${esc(r.name)}</span></b><small>${esc(carName(r.carId))}</small></td><td class="tm">${fmt(r.ms / 1000)}</td><td class="gp">${r.rank === 1 ? '' : '+' + ((r.ms - best) / 1000).toFixed(2)}</td></tr>`;
 async function renderBoard() {
   const ti = tracks[BD.track], st = $('boardStatus');
@@ -1701,7 +1725,11 @@ function frame(now) {
   if (camera.view && camera.view.enabled) camera.clearViewOffset();
   if (!S.scene) { renderer.setClearColor(0x0a0d16); renderer.clear(); return; }
   const running = S.state === 'racing' || S.state === 'finished';
-  if (S.state === 'countdown') {
+  if (S.state === 'countdown' && S.online && !S.online.go) {
+    if (!S.online.readySent) { S.online.readySent = true; const ol = S.online; ONLINE.ready(() => { ol.go = true; }); }
+    S.olWaitT = (S.olWaitT || 0) - dt;
+    if (S.olWaitT <= 0) { S.olWaitT = 1; const w = ONLINE.waitingNames(); showMsg(w.length ? 'Esperando a ' + w.join(', ') + '…' : '¡Todos en parrilla!', 1100, 'cy'); }
+  } else if (S.state === 'countdown') {
     S.cd -= dt;
     const e = 3.6 - S.cd, n = Math.max(0, Math.min(5, Math.floor(e / 0.5)));
     if (n !== S.lastCount && S.cd > 0.6) { S.lastCount = n; setLights(n); if (n > 0) sound.play('count'); }
@@ -1837,7 +1865,7 @@ const codeApi = {
 BOX = createBoxShow({ renderer, eco, helmetSvg, equip: equipItem, MOBILE, muted: () => !!sel.mute, sfx: (n, v) => { sound.init(); sound.play(n, v); },
   loadKarts: async () => { const lod = MOBILE ? 'lo' : 'hi'; await Promise.all([loadCarAsset(CARS[0], true), loadSkin('pizza3')]); return [buildCarMesh(0x1f6fe0, 'kart', lod, 23).root, buildCarMesh(0xffffff, 'skin_pizza3', 'lo').root].map((m) => { m.scale.setScalar(0.92); return m; }); },
   onClose: () => { resize(); if (APP) APP.refresh(); } });
-APP = initHome({ $, acc, esc, LG, PF, helmetSvg, eco, walletHtml, box: BOX, equip: equipItem, isEquipped, code: codeApi, testMode: TEST_MODE, fmt, toast, carName, circuits: circuitCards, circuit: circuitInfo, rows: circuitRows, race: raceCircuit, daily: () => D, garage: garageApi, buildHelmets: () => { $('pname').value = lb.name; $('pname').disabled = !!lb.account; buildHelmetEditor(); } });
+APP = initHome({ $, acc, esc, LG, PF, helmetSvg, eco, walletHtml, box: BOX, equip: equipItem, isEquipped, code: codeApi, testMode: TEST_MODE, fmt, toast, carName, circuits: circuitCards, circuit: circuitInfo, rows: circuitRows, race: raceCircuit, friends: (k) => { if (ONLINE) ONLINE.open(k); }, daily: () => D, garage: garageApi, buildHelmets: () => { $('pname').value = lb.name; $('pname').disabled = !!lb.account; buildHelmetEditor(); } });
 initPwa();
 watchUpdates(() => S.state === 'racing' || S.state === 'countdown' || S.state === 'paused' || S.state === 'intro');
 const NEWS = initNews({ $, esc, isBusy: () => S.state !== 'menu' || $('menu').classList.contains('hidden') || !$('daily').classList.contains('hidden'), onGo: (g) => { if (g.startsWith('track:')) APP.openTrack(g.slice(6)); else if (g === 'daily') $('dailyCard').click(); else APP.go(g); } });
@@ -1849,4 +1877,15 @@ initUx({ $, acc }); initUiToggle();
 { const q = new URLSearchParams(location.search).get('add'); if (q) { try { history.replaceState(null, '', location.pathname); } catch (_) {} let pend = q;
   const tryAdd = async () => { if (!pend || !acc.profile || pend.toLowerCase() === (acc.username || '').toLowerCase()) return; const u = pend; pend = null; try { await acc.addFriend(u); toast(`Solicitud enviada a @${u}`); } catch (e) { toast(acc.explain(e)); } };
   setTimeout(() => { if (pend && !acc.profile) toast(`Inicia sesión en tu Perfil para añadir a @${pend}`); }, 2500); acc.onChange(tryAdd); setTimeout(tryAdd, 1500); } }
-window.__dr = { camera, renderer, RP, acc, placeCar, renderThumb, showRaceBanner, pointAt, makeGhost, lb, S, sel, tracks, input, startRace, CARS, sound, QUAL, setShadows, boraReady, modelCarReady, loadModelCar };
+ONLINE = initOnline({ url: (window.DRIFT_CONFIG || {}).supabaseUrl, key: (window.DRIFT_CONFIG || {}).supabaseKey, esc, toast,
+  me: () => ({ name: lb.name || 'Piloto', flag: lb.flag, helm: lb.helmet, num: kartNum(), color: paintOf(CARS[sel.car]), car: CARS[sel.car].id }),
+  trackName: (k) => { const t = tracks.find((x) => x.key === k); return t ? t.name : k; },
+  trackKeys: () => tracks.filter((t) => t.key !== 'daily').map((t) => t.key),
+  isRacing: () => S.state === 'racing' || S.state === 'countdown' || S.state === 'intro' || S.state === 'paused' || S.state === 'pausedcd',
+  start: (cfg) => {
+    const i = tracks.findIndex((t) => t.key === cfg.track); if (i < 0) { toast('Ese circuito no está en tu versión: actualiza la app'); return; }
+    if (S.daily) return;
+    sel.track = i; sel.mode = 'race'; S.online = { raceId: cfg.raceId, laps: cfg.laps, players: cfg.players, go: false, readySent: false };
+    $('settings').classList.add('hidden'); startRace(false);
+  } });
+window.__dr = { ONLINE, camera, renderer, RP, acc, placeCar, renderThumb, showRaceBanner, pointAt, makeGhost, lb, S, sel, tracks, input, startRace, CARS, sound, QUAL, setShadows, boraReady, modelCarReady, loadModelCar };
