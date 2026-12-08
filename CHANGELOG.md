@@ -4,6 +4,13 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.163
+- HUD de carrera (con amigos y contra la IA): el número grande de arriba es el intervalo con el de delante (en rojo) o, si vas primero, tu ventaja sobre el segundo (en verde); debajo, tu posición y a quién persigues, y la línea con la vuelta en curso y tu mejor vuelta. Los sectores se mantienen. Antes salía el crono de la vuelta y la diferencia con tu récord, como en contrarreloj.
+- Intervalos de verdad, como en la tele: cada piloto apunta su tiempo de carrera cada 5 m y la diferencia es lo que tarda el de detrás en llegar a donde estaba el de delante (antes, distancia entre velocidad). La torre de posiciones usa lo mismo, y con varias vueltas de diferencia sale «+1 V».
+- Retrovisor: arriba en el centro, debajo de los tiempos, en espejo y sin el humo de tus ruedas. Botón nuevo bajo el de cámara o tecla M; encendido por defecto en carrera y apagado en contrarreloj. En el móvil se repinta un fotograma de cada dos.
+- Carrera con amigos: el kart del compañero sale con su carrocería, pintura, adhesivo, dorsal, casco, mono y piloto animado, y se inclina con las pendientes y peraltes como el suyo.
+- Resultados de carrera al estilo F1: podio, clasificación con la diferencia con el ganador (a milésimas, «+1 vuelta» o «ABANDONO») y la mejor vuelta de cada uno; recuadro de vuelta rápida en morado; pestaña «Vueltas» con los tiempos de cada vuelta de todos (morado la rápida, verde la mejor de cada piloto). Al cruzar la meta, aviso con tu posición y a quién se espera.
+
 ## 0.0.162
 - Carrera con amigos: el kart del otro ya no va a tirones. Cada posición lleva la hora a la que se envió (antes, la de llegada, y la red las entrega a trompicones), el retraso se adapta solo a cómo llegue la red (90 a 260 ms), se envía 20 veces por segundo y la trayectoria se dibuja en curva con la velocidad de cada punto. Si se corta un momento, sigue con su velocidad y se recoloca suave.
 - Choques entre karts más suaves: se separan poco a poco en vez de salir despedidos, casi sin rebote y con mucho menos giro. Contra el kart de un amigo, todavía más suave.

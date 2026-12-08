@@ -219,7 +219,7 @@ export function initOnline(ctx) {
     send(c, raceT) {
       if (!race || !rt) return; const now = performance.now(); if (now - race.sendT < SEND_MS) return; race.sendT = now;
       const r2 = (v) => Math.round(v * 100) / 100;
-      rt.emit('st', { r: race.id, id: myId, ts: Math.round(now), vx: r2(c.vx), vz: r2(c.vz), vy: r2(c.vy || 0), x: r2(c.x), y: r2(c.y), z: r2(c.z), psi: Math.round(c.psi * 1000) / 1000, v: r2(c.speed), D: r2(c.D), s: Math.round(c.steer * 100) / 100, th: Math.round(c.throttle * 10) / 10, br: Math.round(c.brake * 10) / 10, air: c.air ? 1 : 0, lp: c.lapsDone, fin: c.finished ? 1 : 0, ft: c.finished ? r2(c.finishTime) : 0, bl: c.bestLap != null ? r2(c.bestLap) : null, t: r2(raceT) });
+      rt.emit('st', { r: race.id, id: myId, ts: Math.round(now), lps: (c.laps || []).map(r2), gr: Math.round((c.grad || 0) * 1000) / 1000, bk: Math.round(((c.loc && c.loc.bank) || 0) * 1000) / 1000, vx: r2(c.vx), vz: r2(c.vz), vy: r2(c.vy || 0), x: r2(c.x), y: r2(c.y), z: r2(c.z), psi: Math.round(c.psi * 1000) / 1000, v: r2(c.speed), D: r2(c.D), s: Math.round(c.steer * 100) / 100, th: Math.round(c.throttle * 10) / 10, br: Math.round(c.brake * 10) / 10, air: c.air ? 1 : 0, lp: c.lapsDone, fin: c.finished ? 1 : 0, ft: c.finished ? r2(c.finishTime) : 0, bl: c.bestLap != null ? r2(c.bestLap) : null, t: r2(raceT) });
     },
     // coloca un kart remoto: curva de Hermite entre las dos instantáneas que rodean el instante dibujado (posición y
     // velocidad de cada una), así las curvas salen redondas aunque lleguen ~20 por segundo
@@ -232,10 +232,10 @@ export function initOnline(ctx) {
       const wp = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
       let a = b[0], z = b[b.length - 1];
       let x, y, zz, psi, D, v;
-      if (tt <= a.ts) { x = a.x; y = a.y; zz = a.z; psi = a.psi; D = a.D; v = a.v; z = a; }
+      if (tt <= a.ts) { x = a.x; y = a.y; zz = a.z; psi = a.psi; D = a.D; v = a.v; z = a; c.rtime = a.t; }
       else if (tt >= z.ts) { // sin datos nuevos: sigue con su velocidad como mucho 0,3 s
         const k = Math.min(0.3, (tt - z.ts) / 1000);
-        x = z.x + (z.vx || 0) * k; y = z.y + (z.vy || 0) * k; zz = z.z + (z.vz || 0) * k; psi = z.psi; D = z.D + z.v * k; v = z.v;
+        x = z.x + (z.vx || 0) * k; y = z.y + (z.vy || 0) * k; zz = z.z + (z.vz || 0) * k; psi = z.psi; D = z.D + z.v * k; v = z.v; c.rtime = z.t + k;
       } else {
         for (let i = b.length - 1; i > 0; i--) if (b[i - 1].ts <= tt) { a = b[i - 1]; z = b[i]; break; }
         const T = (z.ts - a.ts) / 1000, f = (tt - a.ts) / (z.ts - a.ts), f2 = f * f, f3 = f2 * f;
@@ -243,7 +243,7 @@ export function initOnline(ctx) {
         const her = (p0, v0, p1, v1) => h00 * p0 + h10 * T * v0 + h01 * p1 + h11 * T * v1;
         if (T > 0 && T < 0.5) { x = her(a.x, a.vx || 0, z.x, z.vx || 0); zz = her(a.z, a.vz || 0, z.z, z.vz || 0); }
         else { x = a.x + (z.x - a.x) * f; zz = a.z + (z.z - a.z) * f; }
-        y = a.y + (z.y - a.y) * f; psi = a.psi + wp(z.psi - a.psi) * f; D = a.D + (z.D - a.D) * f; v = a.v + (z.v - a.v) * f;
+        y = a.y + (z.y - a.y) * f; psi = a.psi + wp(z.psi - a.psi) * f; D = a.D + (z.D - a.D) * f; v = a.v + (z.v - a.v) * f; c.rtime = a.t + (z.t - a.t) * f;
       }
       // si llega un dato que corrige mucho (red cortada), se mezcla en unos frames en vez de teletransportar
       if (n.has && Math.hypot(x - c.x, zz - c.z) < 12) { const m = 0.55; c.x += (x - c.x) * m; c.y += (y - c.y) * m; c.z += (zz - c.z) * m; c.psi += wp(psi - c.psi) * m; }
@@ -251,6 +251,8 @@ export function initOnline(ctx) {
       n.has = true; c.D = D; c.speed = v;
       c.vx = Math.sin(c.psi) * v; c.vz = Math.cos(c.psi) * v; c.steer = z.s || 0; c.throttle = z.th || 0; c.brake = z.br || 0; c.air = !!z.air; c.lapsDone = z.lp || 0;
       if (z.bl != null) c.bestLap = z.bl;
+      if (z.lps) c.laps = z.lps;
+      c.grad += ((z.gr || 0) - c.grad) * 0.3; c.loc.bank = (c.loc.bank || 0) + ((z.bk || 0) - (c.loc.bank || 0)) * 0.3; // pendiente y peralte, para que el kart se incline como el suyo
       return z;
     },
     endRace() { if (race && rt) rt.emit('left', { race: race.id, id: myId }); race = null; if (code) { box.hidden = false; render(); } },

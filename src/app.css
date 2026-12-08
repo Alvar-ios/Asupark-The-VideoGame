@@ -333,6 +333,10 @@ body.intro :is(#hud,#touch,#halves,#tL,#tR,#tG,#tB,#tD,#pbtn,#rbtn,#cbtn,#lights
 #cbtn{position:fixed;right:14px;top:272px;z-index:4;display:none;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;background:rgba(8,13,24,.7);border:1px solid rgba(224,237,255,.2);color:#fff;cursor:pointer;backdrop-filter:blur(10px)}
 #cbtn svg{width:58%;height:58%}
 body.racing:not(.in-replay) #cbtn{display:grid}
+#mbtn{position:fixed;right:14px;top:322px;z-index:4;display:none;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;background:rgba(8,13,24,.7);border:1px solid rgba(224,237,255,.2);color:#fff;cursor:pointer}
+#mbtn svg{width:58%;height:58%}body.racing:not(.in-replay) #mbtn{display:grid}body.intro #mbtn,body.intro #mirror{visibility:hidden!important}
+#mirror{position:fixed;z-index:3;pointer-events:none;border:3px solid #0b0d12;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.18)}
+#hud #delta.racel{font-size:13px;color:#c8d0dc;letter-spacing:.06em;font-weight:700;min-width:0}
 @media (prefers-reduced-motion:reduce){#introCard>*{animation:none!important}}
 body.in-replay :is(#hud,#touch,#halves,#tL,#tR,#tG,#tB,#tD,#pbtn,#rbtn,#cbtn,#lights,#msg,#count,#help,#dyHud,#introCard){display:none!important}
 .dy-fly{position:relative;margin:10px 0 8px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0c0e12}
@@ -358,3 +362,27 @@ body.in-replay :is(#hud,#touch,#halves,#tL,#tR,#tG,#tB,#tD,#pbtn,#rbtn,#cbtn,#li
 .rp-clipbt{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
 .rp-clipbt :is(button,a){flex:1 1 110px;padding:12px 10px;border-radius:11px;border:1px solid var(--line);background:var(--box);color:#fff;font:800 20px/1 var(--fd);text-align:center;text-decoration:none;cursor:pointer}
 .rp-clipbt .go{background:var(--y);border-color:var(--y);color:#15171b}
+
+/* resultados de carrera, como en la F1: clasificación, vuelta rápida y tiempos por vuelta */
+#results .rtabs{display:flex;gap:6px;margin:4px 0 8px}
+#results .rtabs button{flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#c8d0dc;font:inherit;font-weight:800;letter-spacing:.04em;cursor:pointer}
+#results .rtabs button.on{background:#ffc928;color:#15171b;border-color:#ffc928}
+#results .rcls,#results .rlaps table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#results .rcls td,#results .rlaps td{padding:6px 6px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px;white-space:nowrap}
+#results .rcls td:nth-child(2){text-align:left;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+#results .rcls td:nth-child(n+3),#results .rlaps td:nth-child(n+2){text-align:right}
+#results tr.rh td{font-size:10px;letter-spacing:.12em;color:#8e98a8;text-transform:uppercase;border-bottom-color:rgba(255,255,255,.16)}
+#results .rgap{color:#c8d0dc}
+#results td.fl{color:#fff;background:#9333ea;border-radius:4px}
+#results td.pb{color:#3ddc84}
+#results tr.me td{color:#ffc928}#results tr.me td.fl{color:#fff}
+#results .rfl{display:flex;align-items:center;gap:6px;margin:10px 0 4px;padding:8px 10px;border-radius:8px;background:linear-gradient(90deg,rgba(147,51,234,.45),rgba(147,51,234,.12));font-size:14px}
+#results .rfl b{font-size:10px;letter-spacing:.14em;margin-right:4px}#results .rfl em{font-style:normal;font-weight:900;margin-left:auto}#results .rfl small{color:#d8c6f5}
+#results .rlaps{overflow-x:auto}
+#results .rkey{font-size:11px;color:#8e98a8;display:flex;gap:10px;align-items:center;margin:6px 0 0}#results .rkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:-6px}#results .rkey i.fl{background:#9333ea}#results .rkey i.pb{background:#3ddc84}
+html #results #rTable.rrace{max-height:none;overflow:visible}
+#results #rTable.rrace tr.me td.fl{background:#9333ea;color:#fff}
+#results #rTable.rrace .rcls td{background:transparent}
+#results #rTable.rrace .rcls tr.me td{background:rgba(255,201,40,.12)}
+#results #rTable.rrace table td.fl{background:#9333ea!important;color:#fff!important;border-radius:4px}
+#results #rTable.rrace table td.pb{color:#3ddc84!important}
