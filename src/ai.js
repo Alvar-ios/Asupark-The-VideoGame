@@ -77,6 +77,10 @@ export function aiInput(c, tr, prof, ai, out) {
 // Récord de referencia de la pista: una vuelta lanzada del piloto automático (3 sectores + vuelta).
 import { makeCar, placeCar, stepCar, YAW_SCALE, YAW_SPEED } from './car.js';
 const benchCache = {};
+// estado completo del kart (números, booleanos y su localización en la pista), para poder ponerlo igual en otro kart
+const SNAP_SKIP = new Set(['isPlayer', 'mass', 'finished', 'finishTime', 'lapStart', 'grid', 'lapsDone']); // identidad y cronometraje: no se copian
+export function carSnap(c) { const o = {}; for (const k in c) { const v = c[k]; if ((typeof v === 'number' || typeof v === 'boolean') && !SNAP_SKIP.has(k)) o[k] = v; } o.loc = { ...c.loc }; return o; }
+export const RUNUP_S = 7; // segundos de vuelta de lanzamiento antes de la meta
 export function benchmark(tr, type, env, key) {
   if (benchCache[key]) return benchCache[key];
   type = aiType(type); const c = makeCar(type, 'bench', false), prof = buildSpeedProfile(tr, type);
@@ -85,18 +89,24 @@ export function benchmark(tr, type, env, key) {
   const T = [0, 0, 0, 0, 0, 0, 0], third = tr.len / 3;
   const nP = Math.ceil(tr.len / 10) + 1, prof2 = new Float32Array(nP).fill(-1);
   let t = 0, j = 1;
-  const H = 1 / 120;
+  const H = 1 / 120, snaps = [];
   while (t < 600 && j <= 6) {
     aiInput(c, tr, prof, ai, inp);
     stepCar(c, inp, H, tr, env);
     c.events.length = 0;
     if (c.stuckT > 3) break;
     t += H;
+    if (j >= 3 && j <= 6 && Math.round(t * 120) % 12 === 0) { snaps.push({ t, s: carSnap(c), st: ai.st || 0 }); if (snaps.length > 120) snaps.shift(); } // llegada lanzada: se guarda el kart cada 0,1 s
     while (j <= 6 && c.D >= j * third) { T[j] = t; j++; }
     if (j > 3 || c.D >= tr.len) { const k = Math.floor((c.D - tr.len) / 10); if (k >= 0 && k < nP && prof2[k] < 0) prof2[k] = t; }
   }
   const t0 = T[3];
-  const res = j > 6 ? { sec: [T[4] - T[3], T[5] - T[4], T[6] - T[5]], lap: T[6] - T[3], prof: Array.from(prof2, (v) => (v < 0 ? -1 : +(v - t0).toFixed(3))) } : null;
+  let runup = null;
+  if (j > 6) { // el kart tal y como iba RUNUP_S segundos antes de cerrar una vuelta lanzada: la salida de la contrarreloj parte de ahí
+    let best = null; for (const q of snaps) if (q.t <= T[6] - RUNUP_S + 0.05 && (!best || q.t > best.t)) best = q;
+    if (best) runup = { state: best.s, st: best.st, shift: 2 * tr.len, secs: T[6] - best.t, vLine: null };
+  }
+  const res = j > 6 ? { sec: [T[4] - T[3], T[5] - T[4], T[6] - T[5]], lap: T[6] - T[3], prof: Array.from(prof2, (v) => (v < 0 ? -1 : +(v - t0).toFixed(3))), runup } : null;
   benchCache[key] = res;
   return res;
 }

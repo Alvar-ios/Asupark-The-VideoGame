@@ -724,7 +724,18 @@ async function startRace(restart = false) {
     order.forEach((c, k) => { c.grid = k + 1; if (c !== player && c.ai) c.ai.skill = c.ai.base; placeCar(c, tr, -7 - 10 * (k >> 1), (k & 1 ? 1 : -1) * latG, 0); });
     S.ghostBest = null;
   } else {
-    placeCar(player, tr, ti.th.model ? -115 : -125, 0, 24); S.auto = true; S.autoAi = { lane: 0, skill: AI_TOP * 0.78 }; // prevuelta corta y a ritmo
+    // vuelta de lanzamiento como en Gran Turismo / F1 de EA: el kart sale con el estado exacto (posición, velocidad, giro, inercia)
+    // que lleva una vuelta lanzada a RUNUP_S segundos de la meta, y la física real lo conduce por la trazada hasta que tomas el mando;
+    // así la 1ª vuelta cronometrada empieza con la misma inercia que las demás (antes: raíles por el centro a 108 km/h como mucho)
+    const ru = (benchFor(ti, type) || {}).runup;
+    S.assist = null;
+    if (ru) {
+      placeCar(player, tr, -60, 0, 0);
+      Object.assign(player, ru.state); player.loc = { ...ru.state.loc }; player.events = [];
+      player.D -= ru.shift; player.lap = Math.floor(player.D / tr.len); player.safeD = player.D; player.lastS = player.loc.s;
+      player.px = player.x; player.py = player.y; player.pz = player.z; player.ppsi = player.psi;
+      S.auto = 'run'; S.autoAi = { lane: 0, skill: AI_TOP, st: ru.st };
+    } else { placeCar(player, tr, ti.th.model ? -115 : -125, 0, 24); S.auto = true; S.autoAi = { lane: 0, skill: AI_TOP * 0.78 }; } // sin referencia: raíles como antes
     S.releaseD = null; for (let d = -12; d >= -105; d -= 2) if (straightAhead(tr, d, 22, 0.02)) { S.releaseD = d; break; } // suelta en el último tramo recto antes de la meta (aunque luego quede una curva que haces tú) flashCount(''); showMsg('PILOTO AUTOMÁTICO', 4200, 'cy'); // contrarreloj: salida lanzada, el crono arranca al cruzar la meta
     migrateGroupBest(ti.key + '.' + tr.seed, type.group);
     const rec = S.ghostRecs && S.ghostRecs.g, trec = S.ghostRecs && S.ghostRecs.t; // gris: tu mejor vuelta, dorado: la mejor del circuito
@@ -834,6 +845,7 @@ function readInput(o) {
     if (rs && S.state === 'racing' && !S.padReset) { S.padReset = true; doReset(); }
     if (!rs) S.padReset = false;
   }
+  o.rawThr = (sel.autoGas || halvesOn()) ? 0 : thr; // lo que pulsa de verdad: con acelerador automático no cuenta para tomar el mando
   if ((sel.autoGas || halvesOn()) && brk < 0.05) thr = 1;
   o.steer = steer; o.throttle = thr; o.brake = brk; o.drift = drift;
 }
@@ -981,7 +993,13 @@ function stepAll() {
   for (const c of S.cars) {
     if (c === p) {
       p.noSolids = !!p.finished; // al terminar, el kart sigue solo y atraviesa las rocas
-      if (S.auto && S.mode === 'tt' && !p.finished) railStep(p, tr, H); // antes de la vuelta va sobre raíles: no puede chocar
+      if (S.auto === 'run' && S.mode === 'tt' && !p.finished) { aiInput(p, tr, S.prof[p.type.id], S.autoAi, aiIn); stepCar(p, aiIn, H, tr, env); } // vuelta de lanzamiento
+      else if (S.assist && !p.finished) { // recién cruzada la meta sin haber tocado nada: el automático sigue hasta que pulses algo (máx. 1 s)
+        aiInput(p, tr, S.prof[p.type.id], S.autoAi, aiIn);
+        if (inp.rawThr > 0.1 || inp.brake > 0.1 || Math.abs(inp.steer) > 0.15 || S.t > S.assist.until) S.assist = null;
+        stepCar(p, S.assist ? aiIn : inp, H, tr, env);
+      }
+      else if (S.auto === true && S.mode === 'tt' && !p.finished) railStep(p, tr, H); // antes de la vuelta va sobre raíles: no puede chocar
       else if (p.finished || S.auto) {
         aiInput(p, tr, S.prof[p.type.id], p.finished ? { lane: 0, skill: 0.7 } : S.autoAi, aiIn);
         stepCar(p, aiIn, H, tr, env);
@@ -1016,8 +1034,13 @@ function stepAll() {
   if (S.mode === 'race') for (const c of S.cars) recPass(c);
   trackSectors(p);
   if (!p.finished && p.D >= 0) { const k = Math.floor((p.D % tr.len) / 10); if (S.curProf[k] < 0) S.curProf[k] = S.t - p.lapStart; }
-  if (S.auto && S.mode === 'tt' && p.D < 0 && (S.releaseD != null ? p.D >= S.releaseD : -p.D / Math.max(15, p.speed) <= 1.6)) { S.auto = false; S.autoHandT = S.t; showMsg('¡TU CONTROL! ACELERA', 1800, 'cy'); } // contrarreloj: el piloto automático suelta unos segundos antes de la meta para que llegues lanzado
-  if (S.auto && S.mode === 'tt' && p.D >= 0) { S.auto = false; flashCount('¡YA!'); }
+  if (S.auto === 'run' && S.mode === 'tt') {
+    const touched = inp.rawThr > 0.1 || inp.brake > 0.1 || Math.abs(inp.steer) > 0.15;
+    if (p.D >= 0) { S.auto = false; S.assist = { until: S.t + 1 }; flashCount('¡YA!'); }
+    else if (touched && S.t > 0.6) { S.auto = false; showMsg('¡TU CONTROL!', 1000, 'cy'); }
+  }
+  if (S.auto === true && S.mode === 'tt' && p.D < 0 && (S.releaseD != null ? p.D >= S.releaseD : -p.D / Math.max(15, p.speed) <= 1.6)) { S.auto = false; S.autoHandT = S.t; showMsg('¡TU CONTROL! ACELERA', 1800, 'cy'); } // contrarreloj: el piloto automático suelta unos segundos antes de la meta para que llegues lanzado
+  if (S.auto === true && S.mode === 'tt' && p.D >= 0) { S.auto = false; flashCount('¡YA!'); }
   if (S.mode === 'tt' && !p.crossed && p.D >= 0) { p.crossed = true; p.lapStart = S.t; S.curProf.fill(-1); S.ghostRec = []; S.deltaS = null; }
   if (S.mode === 'tt' && p.crossed && !p.finished && S.step % 3 === 0) S.ghostRec.push(p.x, p.y, p.z, p.psi);
   // eventos del jugador
@@ -1488,7 +1511,7 @@ function endIntro() {
   if (!S.introCam) return; S.introCam = null; S.state = S.introNext || 'racing'; document.body.classList.remove('intro');
   const el = $('introCard'); if (el) el.className = '';
   camera.near = 0.5; camera.updateProjectionMatrix(); updateCamera(0, true);
-  if (S.auto && S.mode === 'tt') showMsg('PILOTO AUTOMÁTICO', 2200, 'cy');
+  if (S.auto && S.mode === 'tt') showMsg(S.auto === 'run' ? 'VUELTA DE LANZAMIENTO · TOCA LOS MANDOS PARA CONDUCIR' : 'PILOTO AUTOMÁTICO', 3200, 'cy');
 }
 function skipIntro() { const I = S.introCam; if (!I) return; if (I.t < I.dur * 0.6) I.t = I.dur * 0.6; else I.t = I.dur; }
 const smooth5 = (v) => v * v * v * (v * (v * 6 - 15) + 10);

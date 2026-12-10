@@ -4,6 +4,11 @@ Cada actualización sube la versión en `package.json`; el menú la muestra arri
 
 - (Sin versión nueva) `supabase/leagues3.sql`: añadido al repositorio el SQL de repeticiones, resultado de ayer, `league_hall`, `league_state` y `my_leagues` que ya estaba aplicado en Supabase.
 
+## 0.0.164
+- Salida lanzada de la contrarreloj rehecha, como en Gran Turismo y el F1 de EA: la vuelta de lanzamiento parte del estado exacto (posición, velocidad, giro e inercia) que lleva el kart en una vuelta lanzada de referencia 7 s antes de la meta, y la física real lo conduce por la trazada. Así la 1ª vuelta empieza con la misma inercia que las demás.
+- Antes iba sobre raíles por el centro de la pista y con tope de 108 km/h, y te soltaba en la última recta: según el circuito cruzabas la meta hasta 54 km/h más lento (Le Mans: 105 frente a 159 km/h; hasta 0,8 s perdidos) o más rápido de lo real (Molino, Isla: medio segundo regalado). Medido en los 22 circuitos: ahora la 1ª vuelta sale a 0,04 s de media de una vuelta lanzada.
+- Puedes tomar el mando cuando quieras durante la vuelta de lanzamiento tocando el volante, el freno o el acelerador (con acelerador automático, solo volante o freno). Si no tocas nada, el control pasa en la meta y el automático mantiene el ritmo hasta que pulses algo (como mucho 1 s), para que no pierdas la inercia por reacción.
+
 ## 0.0.163
 - HUD de carrera (con amigos y contra la IA): el número grande de arriba es el intervalo con el de delante (en rojo) o, si vas primero, tu ventaja sobre el segundo (en verde); debajo, tu posición y a quién persigues, y la línea con la vuelta en curso y tu mejor vuelta. Los sectores se mantienen. Antes salía el crono de la vuelta y la diferencia con tu récord, como en contrarreloj.
 - Intervalos de verdad, como en la tele: cada piloto apunta su tiempo de carrera cada 5 m y la diferencia es lo que tarda el de detrás en llegar a donde estaba el de delante (antes, distancia entre velocidad). La torre de posiciones usa lo mismo, y con varias vueltas de diferencia sale «+1 V».
